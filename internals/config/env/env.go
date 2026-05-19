@@ -1,0 +1,69 @@
+package env
+
+import (
+	"log"
+	"os"
+	"strings"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+	// App Config
+	Port              string
+	FrontendBaseUrl   string
+	Environment       string
+
+	// Database
+	DatabaseUrl       string
+	RedisUrl          string
+
+	// Resend Email
+	ResendApiKey      string
+	ResendSenderEmail string
+
+	// CORS
+	AllowedOrigins    []string
+	
+	// JWT
+	JWTAccessSecret   string
+	JWTRefreshSecret  string
+
+}
+
+func LoadEnv() *Config {
+
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, relying on system environment variables")
+	}
+
+	return &Config{
+		Environment:       getOrDefault("ENVIRONMENT", "prod"),
+		FrontendBaseUrl:   mustGet("FRONTEND_BASE_URL"),
+		Port:              getOrDefault("PORT", "8080"),
+		DatabaseUrl:       mustGet("DATABASE_URL"),
+		RedisUrl:          mustGet("REDIS_URL"),
+		ResendApiKey:      mustGet("RESEND_API_KEY"),
+		ResendSenderEmail: mustGet("RESEND_SENDER_EMAIL"),
+		AllowedOrigins: strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
+		JWTRefreshSecret: mustGet("JWT_REFRESH_SECRET"),
+		JWTAccessSecret:  mustGet("JWT_ACCESS_SECRET"),
+	}
+}
+
+func mustGet(key string) string {
+	val := os.Getenv(key)
+	if val == "" {
+		log.Fatalf("Required env %v is not set", key)
+	}
+	return val
+}
+
+func getOrDefault(key string, fallback string) string {
+	val := os.Getenv(key)
+	if val == "" {
+		log.Printf("Env var %s not set, using fallback value: %s", key, fallback)
+		val = fallback
+	}
+	return val
+}
