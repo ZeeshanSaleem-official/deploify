@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
+	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/router"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/ixismail/backend-deploify/internals/database"
@@ -42,9 +43,12 @@ func main() {
 	// ROUTER
 	r := router.New(envs, db.Pool, producer)
 
+	// Setup CORS
+	newRouter := middleware.SetupCORS(r, envs.AllowedOrigins)
+
 	srv := &http.Server{
 		Addr:         ":" + envs.Port,
-		Handler:      r,
+		Handler:      newRouter,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
