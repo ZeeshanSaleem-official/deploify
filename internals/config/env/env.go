@@ -29,6 +29,10 @@ type Config struct {
 	JWTAccessSecret   string
 	JWTRefreshSecret  string
 
+	// GitHub OAuth
+	GithubClientID      string
+	GithubClientSecret  string
+	GithubOAuthRedirect string
 }
 
 func LoadEnv() *Config {
@@ -48,6 +52,9 @@ func LoadEnv() *Config {
 		AllowedOrigins: strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
 		JWTRefreshSecret: mustGet("JWT_REFRESH_SECRET"),
 		JWTAccessSecret:  mustGet("JWT_ACCESS_SECRET"),
+		GithubClientID:      mustGet("GITHUB_CLIENT_ID"),
+		GithubClientSecret:  mustGet("GITHUB_CLIENT_SECRET"),
+		GithubOAuthRedirect: mustGet("GITHUB_OAUTH_REDIRECT"),
 	}
 }
 
