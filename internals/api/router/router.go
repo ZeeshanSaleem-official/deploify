@@ -34,6 +34,9 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/auth/github", authHandler.HandleContinueWithGithub)
 		r.Get("/auth/github/callback", authHandler.HandleContinueWithGithubCallback)
+
+		r.Get("/auth/gitlab", authHandler.HandleContinueWithGitlab)
+		r.Get("/auth/gitlab/callback", authHandler.HandleContinueWithGitlabCallback)
 	})
 
 	return r

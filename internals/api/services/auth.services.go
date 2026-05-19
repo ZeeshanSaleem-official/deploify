@@ -24,14 +24,16 @@ type AuthService struct {
 	taskProducer      *worker.Producer
 	Envs              *env.Config
 	githubOauthConfig *oauth2.Config
+	gitlabOauthConfig *oauth2.Config
 }
 
 func NewAuthService(repo *repository.Queries, taskProducer *worker.Producer, envs *env.Config) *AuthService {
 	return &AuthService{
-		repo:         repo,
-		taskProducer: taskProducer,
-		Envs:         envs,
+		repo:              repo,
+		taskProducer:      taskProducer,
+		Envs:              envs,
 		githubOauthConfig: config.NewGithubOAuth(envs),
+		gitlabOauthConfig: config.NewGitlabOAuth(envs),
 	}
 }
 
@@ -164,6 +166,145 @@ func (s *AuthService) ContinueWithGithub(ctx context.Context, code string, userA
 		_, err = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
 			ID:                           oauthConn.ID,
 			ProviderUsername:             githubUser.Login,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to update oauth connection")
+		}
+	}
+
+	refreshToken := utils.GenerateToken(64)
+	sessionExpiry := utils.GenerateExpiryTime(7 * 24 * 60) 
+
+	var cIP *netip.Addr
+	if clientIp != "" {
+		if parsedIP, err := netip.ParseAddr(clientIp); err == nil {
+			cIP = &parsedIP
+		}
+	}
+
+	_, err = s.repo.CreateUserSession(ctx, repository.CreateUserSessionParams{
+		UserId:       userID,
+		RefreshToken: refreshToken,
+		UserAgent:    pgtype.Text{String: userAgent, Valid: userAgent != ""},
+		ClientIp:     cIP,
+		ExpiresAt:    pgtype.Timestamptz{Time: sessionExpiry, Valid: true},
+	})
+
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to create session")
+	}
+
+	return refreshToken, nil
+}
+
+func (s *AuthService) GetGitlabAuthURL(state string) string {
+	return s.gitlabOauthConfig.AuthCodeURL(state)
+}
+
+type GitlabUser struct {
+	ID        int    `json:"id"`
+	Username  string `json:"username"`
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+	Email     string `json:"email"`
+}
+
+func (s *AuthService) fetchGitlabUser(ctx context.Context, accessToken string) (*GitlabUser, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/user", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("gitlab api returned status %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var user GitlabUser
+	if err := json.Unmarshal(body, &user); err != nil {
+		return nil, err
+	}
+
+	if user.Email == "" {
+		return nil, fmt.Errorf("no verified email found in gitlab account")
+	}
+
+	return &user, nil
+}
+
+func (s *AuthService) ContinueWithGitlab(ctx context.Context, code string, userAgent string, clientIp string) (string, error) {
+	token, err := s.gitlabOauthConfig.Exchange(ctx, code)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to exchange token")
+	}
+
+	gitlabUser, err := s.fetchGitlabUser(ctx, token.AccessToken)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to fetch user data")
+	}
+
+	email := strings.ToLower(strings.TrimSpace(gitlabUser.Email))
+	
+	existingUser, err := s.repo.GetUserByEmail(ctx, email)
+	var userID pgtype.UUID
+	
+	if err != nil {
+		newUser, err := s.repo.CreateUser(ctx, repository.CreateUserParams{
+			Email:      email,
+			FullName:   pgtype.Text{String: gitlabUser.Name, Valid: gitlabUser.Name != ""},
+			AvatarUrl:  pgtype.Text{String: gitlabUser.AvatarURL, Valid: gitlabUser.AvatarURL != ""},
+			IsVerified: true,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to create user")
+		}
+		userID = newUser.ID
+	} else {
+		userID = existingUser.ID
+	}
+
+	providerUserId := fmt.Sprintf("%d", gitlabUser.ID)
+	oauthConn, err := s.repo.GetUserOAuthConnection(ctx, repository.GetUserOAuthConnectionParams{
+		Provider:       "gitlab",
+		ProviderUserId: providerUserId,
+	})
+
+	var expiresAt pgtype.Timestamptz
+	if !token.Expiry.IsZero() {
+		expiresAt = pgtype.Timestamptz{Time: token.Expiry, Valid: true}
+	}
+
+	if err != nil {
+		_, err = s.repo.CreateUserOAuthConnection(ctx, repository.CreateUserOAuthConnectionParams{
+			UserId:                       userID,
+			Provider:                     "gitlab",
+			ProviderUserId:               providerUserId,
+			ProviderUsername:             gitlabUser.Username,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to link oauth connection")
+		}
+	} else {
+		_, err = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             gitlabUser.Username,
 			ProviderAccessToken:          token.AccessToken,
 			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
 			ProviderAccessTokenExpiresAt: expiresAt,

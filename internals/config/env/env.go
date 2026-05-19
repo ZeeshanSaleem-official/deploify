@@ -33,6 +33,11 @@ type Config struct {
 	GithubClientID      string
 	GithubClientSecret  string
 	GithubOAuthRedirect string
+
+	// GitLab OAuth
+	GitlabClientID      string
+	GitlabClientSecret  string
+	GitlabOAuthRedirect string
 }
 
 func LoadEnv() *Config {
@@ -55,6 +60,9 @@ func LoadEnv() *Config {
 		GithubClientID:      mustGet("GITHUB_CLIENT_ID"),
 		GithubClientSecret:  mustGet("GITHUB_CLIENT_SECRET"),
 		GithubOAuthRedirect: mustGet("GITHUB_OAUTH_REDIRECT"),
+		GitlabClientID:      mustGet("GITLAB_CLIENT_ID"),
+		GitlabClientSecret:  mustGet("GITLAB_CLIENT_SECRET"),
+		GitlabOAuthRedirect: mustGet("GITLAB_OAUTH_REDIRECT"),
 	}
 }
 
