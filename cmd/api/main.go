@@ -6,9 +6,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/hibiken/asynq"
 	"github.com/ixismail/backend-deploify/internals/api/router"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/ixismail/backend-deploify/internals/database"
+	"github.com/ixismail/backend-deploify/internals/mailer"
+	"github.com/ixismail/backend-deploify/internals/worker"
 )
 
 func main() {
@@ -19,8 +22,25 @@ func main() {
 	db := database.New(envs)
 	defer db.Close()
 
+	// MAILER
+	m := mailer.NewResendMailer(envs.ResendApiKey, envs.ResendSenderEmail)
+
+	// asynq REDIS CONNECTION OPTIONS
+	opts, _ := asynq.ParseRedisURI(envs.RedisUrl)
+
+	// CONSUMER
+	c := worker.NewConsumer(opts, m)
+	go func() {
+		if err := c.Start(); err != nil {
+			log.Fatalf("Failed to start task processor: %v", err)
+		}
+	}()
+
+	// PRODUCER
+	producer := worker.NewProducer(opts)
+
 	// ROUTER
-	r := router.New(envs, db.Pool)
+	r := router.New(envs, db.Pool, producer)
 
 	srv := &http.Server{
 		Addr:         ":" + envs.Port,

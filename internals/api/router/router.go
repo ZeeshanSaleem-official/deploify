@@ -6,10 +6,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/ixismail/backend-deploify/internals/config/env"
+	"github.com/ixismail/backend-deploify/internals/worker"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func New(envs *env.Config, dbpool *pgxpool.Pool) *chi.Mux {
+func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi.Mux {
 
 	r := chi.NewRouter()
 
