@@ -20,7 +20,7 @@ func NewAuthHandler(service *services.AuthService) *AuthHandler {
 	}
 }
 
-func (h *AuthHandler) HandleGithubLogin(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) HandleContinueWithGithub(w http.ResponseWriter, r *http.Request) {
 	state := utils.GenerateToken(32)
 	
 	http.SetCookie(w, &http.Cookie{
@@ -37,7 +37,7 @@ func (h *AuthHandler) HandleGithubLogin(w http.ResponseWriter, r *http.Request) 
 	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
 }
 
-func (h *AuthHandler) HandleGithubCallback(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("oauthState")
 	if err != nil || r.URL.Query().Get("state") != cookie.Value {
 		res.HandleAPIError(w, apperr.NewBadRequest("Invalid oauth state"))
@@ -53,7 +53,7 @@ func (h *AuthHandler) HandleGithubCallback(w http.ResponseWriter, r *http.Reques
 	userAgent := r.UserAgent()
 	clientIp := r.RemoteAddr
 	
-	sessionToken, err := h.service.GithubLogin(r.Context(), code, userAgent, clientIp)
+	sessionToken, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return

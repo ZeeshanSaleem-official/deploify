@@ -105,7 +105,7 @@ func (s *AuthService) fetchGithubUser(ctx context.Context, accessToken string) (
 	return &user, nil
 }
 
-func (s *AuthService) GithubLogin(ctx context.Context, code string, userAgent string, clientIp string) (string, error) {
+func (s *AuthService) ContinueWithGithub(ctx context.Context, code string, userAgent string, clientIp string) (string, error) {
 	token, err := s.githubOauthConfig.Exchange(ctx, code)
 	if err != nil {
 		return "", apperr.NewInternal(err, "Failed to exchange token")

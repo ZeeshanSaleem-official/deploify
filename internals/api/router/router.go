@@ -32,8 +32,8 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	authHandler := handlers.NewAuthHandler(authService)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Get("/auth/github", authHandler.HandleGithubLogin)
-		r.Get("/auth/github/callback", authHandler.HandleGithubCallback)
+		r.Get("/auth/github", authHandler.HandleContinueWithGithub)
+		r.Get("/auth/github/callback", authHandler.HandleContinueWithGithubCallback)
 	})
 
 	return r
