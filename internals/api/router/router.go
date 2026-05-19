@@ -37,6 +37,9 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 
 		r.Get("/auth/gitlab", authHandler.HandleContinueWithGitlab)
 		r.Get("/auth/gitlab/callback", authHandler.HandleContinueWithGitlabCallback)
+
+		r.Get("/auth/bitbucket", authHandler.HandleContinueWithBitbucket)
+		r.Get("/auth/bitbucket/callback", authHandler.HandleContinueWithBitbucketCallback)
 	})
 
 	return r

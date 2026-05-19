@@ -38,6 +38,11 @@ type Config struct {
 	GitlabClientID      string
 	GitlabClientSecret  string
 	GitlabOAuthRedirect string
+
+	// Bitbucket OAuth
+	BitbucketClientID      string
+	BitbucketClientSecret  string
+	BitbucketOAuthRedirect string
 }
 
 func LoadEnv() *Config {
@@ -63,6 +68,9 @@ func LoadEnv() *Config {
 		GitlabClientID:      mustGet("GITLAB_CLIENT_ID"),
 		GitlabClientSecret:  mustGet("GITLAB_CLIENT_SECRET"),
 		GitlabOAuthRedirect: mustGet("GITLAB_OAUTH_REDIRECT"),
+		BitbucketClientID:      mustGet("BITBUCKET_CLIENT_ID"),
+		BitbucketClientSecret:  mustGet("BITBUCKET_CLIENT_SECRET"),
+		BitbucketOAuthRedirect: mustGet("BITBUCKET_OAUTH_REDIRECT"),
 	}
 }
 
