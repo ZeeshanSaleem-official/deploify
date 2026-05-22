@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -14,7 +14,6 @@ import { MdOutlineEmail } from "react-icons/md";
 import { IoArrowBackOutline, IoMailOutline } from "react-icons/io5";
 
 import { loginSchema, type ILogin } from "@/zod/login.zod";
-import { useAuthStore } from "@/zustand/auth.store";
 import axios from "@/lib/axios";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
@@ -30,10 +29,9 @@ export default function LoginForm() {
    });
 
    const router = useRouter();
-   const searchParams = useSearchParams();
-   const { persistAuth } = useAuthStore();
 
    const [continueWithEmail, setContinueWithEmail] = useState(false);
+   const [isRedirecting, setIsRedirecting] = useState(false);
 
    const handleContinueWithEmail = useCallback(async () => {
       const isEmailValid = await trigger("email");
@@ -47,15 +45,9 @@ export default function LoginForm() {
    const onSubmit = useCallback(async (data: ILogin) => {
       try {
          const res = await axios.post("/auth/login", data);
-
-         const { accessToken, user } = res?.data?.data ?? {};
-         persistAuth(user, accessToken);
-
-         toast.success(res?.data?.message || "Welcome back!");
-         reset();
-
-         const redirectTo = searchParams.get("redirect") || "/dashboard";
-         router.push(redirectTo);
+         const userId = res?.data?.data ?? "";
+         setIsRedirecting(true);
+         router.push(`/u/${userId}`);
       }
       catch (error: unknown) {
          const message =
@@ -64,8 +56,7 @@ export default function LoginForm() {
                : undefined;
          toast.error(message || "Network Error! Please try again.");
       }
-      finally { setContinueWithEmail(false); }
-   }, [reset, router, persistAuth]);
+   }, [reset, router]);
 
    const hasEmailError = useMemo(() => !!errors.email, [errors.email]);
 
@@ -107,8 +98,8 @@ export default function LoginForm() {
                   type="submit"
                   label="Login"
                   icon={<FiLogIn size={20} />}
-                  loading={isSubmitting}
-                  disabled={isSubmitting}
+                  loading={isSubmitting || isRedirecting}
+                  disabled={isSubmitting || isRedirecting}
                   ariaLabel="Submit login form"
                />
 

@@ -1,48 +1,40 @@
-// 'use client';
+"use client";
 
-// import { useEffect } from 'react';
-// import { useRouter } from 'next/navigation';
-// import { useAuthStore } from '@/store/AuthStore';
-// import api from '@/utils/api'; // Your Axios instance from earlier
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/zustand/auth.store";
 
-// export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-//     const { accessToken, isInitialized, setToken, setInitialized, clearAuth } = useAuthStore();
-//     const router = useRouter();
+/**
+ * Client-side route guard for protected pages.
+ *
+ * Checks the Zustand auth state. If the user is not
+ * authenticated, they are redirected to /login.
+ *
+ * Usage: wrap any protected layout or page:
+ *   <ProtectedRoute>{children}</ProtectedRoute>
+ */
+export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+   const router = useRouter();
+   const { isAuthenticated } = useAuthStore();
 
-//     useEffect(() => {
-//         const attemptSilentRefresh = async () => {
-//             try {
-//                 // Try to get a new token using the HttpOnly refresh cookie
-//                 const { data } = await api.post('/api/auth/refresh');
-//                 setToken(data.accessToken);
-//             } catch (error) {
-//                 // Refresh failed (no cookie, or expired)
-//                 clearAuth();
-//                 router.replace('/login'); // Kick to login
-//             } finally {
-//                 setInitialized(true);
-//             }
-//         };
+   useEffect(() => {
+      if (!isAuthenticated) {
+         router.replace("/login");
+      }
+   }, [isAuthenticated, router]);
 
-//         // If we have no token and haven't initialized yet, try to refresh
-//         if (!accessToken && !isInitialized) {
-//             attemptSilentRefresh();
-//         }
-//         // If we are initialized but still have no token, kick to login
-//         else if (!accessToken && isInitialized) {
-//             router.replace('/login');
-//         }
-//     }, [accessToken, isInitialized, router, setToken, setInitialized, clearAuth]);
+   if (!isAuthenticated) {
+      return (
+         <div className="flex items-center justify-center min-h-screen bg-black">
+            <div className="flex flex-col items-center gap-4">
+               <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+               <p className="text-sm text-white/60 font-medium tracking-wide">
+                  Redirecting…
+               </p>
+            </div>
+         </div>
+      );
+   }
 
-//     // Show a loading screen while we figure out who they are
-//     if (!isInitialized || (!accessToken && isInitialized)) {
-//         return (
-//             <div className="flex items-center justify-center min-h-screen">
-//                 <p>Loading your dashboard...</p> {/* Replace with a real spinner */}
-//             </div>
-//         );
-//     }
-
-//     // If we have a token, render the protected page!
-//     return <>{children}</>;
-// }
+   return <>{children}</>;
+}
