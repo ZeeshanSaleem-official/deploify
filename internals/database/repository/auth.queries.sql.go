@@ -22,7 +22,7 @@ INSERT INTO "userSessions" (
 ) VALUES (
     $1, $2, $3, $4, $5
 )
-RETURNING id, "userId", "refreshToken", "userAgent", "clientIp", "isRevoked", "expiresAt", "createdAt"
+RETURNING id, "userId", "refreshToken", "userAgent", "clientIp", "expiresAt", "createdAt"
 `
 
 type CreateSessionParams struct {
@@ -49,7 +49,6 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (U
 		&i.RefreshToken,
 		&i.UserAgent,
 		&i.ClientIp,
-		&i.IsRevoked,
 		&i.ExpiresAt,
 		&i.CreatedAt,
 	)
@@ -61,7 +60,7 @@ INSERT INTO users (
   email, "fullName", "avatarUrl", "isVerified"
 ) VALUES (
   $1, $2, $3, $4
-) RETURNING id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "resetPassToken", "resetPassTokenExpiry", "verifyEmailToken", "verifyEmailTokenExpiry", "createdAt", "updatedAt"
+) RETURNING id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "verifyEmailToken", "verifyEmailTokenExpiry", "resetPassTokenExpiry", "resetPassToken", "createdAt", "updatedAt"
 `
 
 type CreateUserParams struct {
@@ -86,10 +85,10 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.FullName,
 		&i.AvatarUrl,
 		&i.IsVerified,
-		&i.ResetPassToken,
-		&i.ResetPassTokenExpiry,
 		&i.VerifyEmailToken,
 		&i.VerifyEmailTokenExpiry,
+		&i.ResetPassTokenExpiry,
+		&i.ResetPassToken,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -146,7 +145,7 @@ INSERT INTO "userSessions" (
   "userId", "refreshToken", "userAgent", "clientIp", "expiresAt"
 ) VALUES (
   $1, $2, $3, $4, $5
-) RETURNING id, "userId", "refreshToken", "userAgent", "clientIp", "isRevoked", "expiresAt", "createdAt"
+) RETURNING id, "userId", "refreshToken", "userAgent", "clientIp", "expiresAt", "createdAt"
 `
 
 type CreateUserSessionParams struct {
@@ -172,7 +171,6 @@ func (q *Queries) CreateUserSession(ctx context.Context, arg CreateUserSessionPa
 		&i.RefreshToken,
 		&i.UserAgent,
 		&i.ClientIp,
-		&i.IsRevoked,
 		&i.ExpiresAt,
 		&i.CreatedAt,
 	)
@@ -240,7 +238,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, refreshtoken string) (G
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "resetPassToken", "resetPassTokenExpiry", "verifyEmailToken", "verifyEmailTokenExpiry", "createdAt", "updatedAt" FROM users WHERE email = $1 LIMIT 1
+SELECT id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "verifyEmailToken", "verifyEmailTokenExpiry", "resetPassTokenExpiry", "resetPassToken", "createdAt", "updatedAt" FROM users WHERE email = $1 LIMIT 1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -253,10 +251,10 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.FullName,
 		&i.AvatarUrl,
 		&i.IsVerified,
-		&i.ResetPassToken,
-		&i.ResetPassTokenExpiry,
 		&i.VerifyEmailToken,
 		&i.VerifyEmailTokenExpiry,
+		&i.ResetPassTokenExpiry,
+		&i.ResetPassToken,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -378,9 +376,8 @@ func (q *Queries) ResetUserPassword(ctx context.Context, arg ResetUserPasswordPa
 }
 
 const revokeUserSessionByRefreshToken = `-- name: RevokeUserSessionByRefreshToken :exec
-UPDATE "userSessions"
-SET "isRevoked" = TRUE
-WHERE "refreshToken" = $1 AND "isRevoked" = FALSE
+DELETE FROM "userSessions"
+WHERE "refreshToken" = $1
 `
 
 func (q *Queries) RevokeUserSessionByRefreshToken(ctx context.Context, refreshtoken string) error {
@@ -449,7 +446,7 @@ SET
 WHERE 
     email = $1 
     AND "isVerified" = false
-RETURNING id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "resetPassToken", "resetPassTokenExpiry", "verifyEmailToken", "verifyEmailTokenExpiry", "createdAt", "updatedAt"
+RETURNING id, email, "passwordHash", "fullName", "avatarUrl", "isVerified", "verifyEmailToken", "verifyEmailTokenExpiry", "resetPassTokenExpiry", "resetPassToken", "createdAt", "updatedAt"
 `
 
 type UpdateUnverifiedUserParams struct {
@@ -477,10 +474,10 @@ func (q *Queries) UpdateUnverifiedUser(ctx context.Context, arg UpdateUnverified
 		&i.FullName,
 		&i.AvatarUrl,
 		&i.IsVerified,
-		&i.ResetPassToken,
-		&i.ResetPassTokenExpiry,
 		&i.VerifyEmailToken,
 		&i.VerifyEmailTokenExpiry,
+		&i.ResetPassTokenExpiry,
+		&i.ResetPassToken,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

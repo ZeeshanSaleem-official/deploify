@@ -17,10 +17,10 @@ type User struct {
 	FullName               pgtype.Text        `json:"fullName"`
 	AvatarUrl              pgtype.Text        `json:"avatarUrl"`
 	IsVerified             bool               `json:"isVerified"`
-	ResetPassToken         pgtype.Text        `json:"resetPassToken"`
-	ResetPassTokenExpiry   pgtype.Timestamptz `json:"resetPassTokenExpiry"`
 	VerifyEmailToken       pgtype.Text        `json:"verifyEmailToken"`
 	VerifyEmailTokenExpiry pgtype.Timestamptz `json:"verifyEmailTokenExpiry"`
+	ResetPassTokenExpiry   pgtype.Timestamptz `json:"resetPassTokenExpiry"`
+	ResetPassToken         pgtype.Text        `json:"resetPassToken"`
 	CreatedAt              pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt              pgtype.Timestamptz `json:"updatedAt"`
 }
@@ -44,7 +44,6 @@ type UserSession struct {
 	RefreshToken string             `json:"refreshToken"`
 	UserAgent    pgtype.Text        `json:"userAgent"`
 	ClientIp     *netip.Addr        `json:"clientIp"`
-	IsRevoked    bool               `json:"isRevoked"`
 	ExpiresAt    pgtype.Timestamptz `json:"expiresAt"`
 	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }

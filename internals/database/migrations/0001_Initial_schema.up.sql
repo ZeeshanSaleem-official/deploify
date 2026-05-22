@@ -6,15 +6,15 @@ CREATE TABLE "users" (
     "passwordHash" VARCHAR(255), 
     "fullName" VARCHAR(255),
     "avatarUrl" TEXT,
-    
-    -- Verification Status
     "isVerified" BOOLEAN NOT NULL DEFAULT FALSE,
     
-    -- Authentication Tokens
-    "resetPassToken" VARCHAR(255) DEFAULT NULL,
-    "resetPassTokenExpiry" TIMESTAMPTZ DEFAULT NULL,
+    -- Email Verification
     "verifyEmailToken" VARCHAR(255) DEFAULT NULL,
     "verifyEmailTokenExpiry" TIMESTAMPTZ DEFAULT NULL,
+
+    -- Password Reset
+    "resetPassTokenExpiry" TIMESTAMPTZ DEFAULT NULL,
+    "resetPassToken" VARCHAR(255) DEFAULT NULL,
     
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -65,13 +65,11 @@ CREATE TABLE "userSessions" (
 
     "userAgent" TEXT, 
     "clientIp" INET,
-    
-    "isRevoked" BOOLEAN NOT NULL DEFAULT FALSE,
 
     "expiresAt" TIMESTAMPTZ NOT NULL,
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Indexes for userSessions table
-CREATE INDEX "idxSessionsRefreshToken" ON "userSessions"("refreshToken") WHERE "isRevoked" = FALSE;
+CREATE INDEX "idxSessionsRefreshToken" ON "userSessions"("refreshToken");
 CREATE INDEX "idxSessionsUserId" ON "userSessions"("userId");

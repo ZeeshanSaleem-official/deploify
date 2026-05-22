@@ -152,6 +152,5 @@ INSERT INTO "userSessions" (
 ) RETURNING *;
 
 -- name: RevokeUserSessionByRefreshToken :exec
-UPDATE "userSessions"
-SET "isRevoked" = TRUE
-WHERE "refreshToken" = $1 AND "isRevoked" = FALSE;
+DELETE FROM "userSessions"
+WHERE "refreshToken" = $1;
