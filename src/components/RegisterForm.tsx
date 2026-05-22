@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -28,9 +27,9 @@ export default function RegisterForm() {
       mode: "onTouched",
    });
 
-   const router = useRouter();
 
    const [continueWithEmail, setContinueWithEmail] = useState(false);
+   const [isRegistered, setIsRegistered] = useState(false);
 
    const handleContinueWithEmail = useCallback(async () => {
       const isEmailValid = await trigger("email");
@@ -43,10 +42,9 @@ export default function RegisterForm() {
 
    const onSubmit = useCallback(async (data: IRegister) => {
       try {
-         const res = await axios.post("/auth/register", data);
-         toast.success(res?.data?.message);
+         await axios.post("/auth/register", data);
          reset();
-         router.push("/login");
+         setIsRegistered(true);
       }
       catch (error: unknown) {
          const message =
@@ -55,16 +53,23 @@ export default function RegisterForm() {
                : undefined;
          toast.error(message || "Network Error! Please try again.");
       }
-      finally {
-         setContinueWithEmail(false);
-      }
-   }, [reset, router]);
+   }, [reset]);
 
    const hasEmailError = useMemo(() => !!errors.email, [errors.email]);
 
    return (
       <>
-         {continueWithEmail ? (
+         {isRegistered ? (
+            <div className="theme-animation flex flex-col items-center justify-center text-center space-y-4 pt-10 pb-5">
+               <div className="bg-green-500/10 p-4 rounded-full border border-green-500/20">
+                  <MdOutlineEmail className="text-green-500" size={48} />
+               </div>
+               <h3 className="text-xl font-bold text-gray-200">Registration Successful!</h3>
+               <p className="text-sm text-gray-400">
+                  Please verify your email address to complete your registration. We've sent a verification link to your email.
+               </p>
+            </div>
+         ) : continueWithEmail ? (
             <form
                id="register-form"
                onSubmit={handleSubmit(onSubmit)}

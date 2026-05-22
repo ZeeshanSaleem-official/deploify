@@ -25,9 +25,9 @@ export default function VerifyEmailForm() {
 
       setIsVerifying(true);
       try {
-         const res = await axios.post("/auth/verify-email", { token });
-         toast.success(res?.data?.message || "Email verified successfully");
-         // router.push("/login");
+         await axios.post("/auth/verify-email", { token });
+         toast.success("Email verified successfully, Login to get access");
+         router.push("/login");
       }
       catch (error: unknown) {
          const errMessage =

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -30,6 +30,7 @@ export default function LoginForm() {
    });
 
    const router = useRouter();
+   const searchParams = useSearchParams();
    const { persistAuth } = useAuthStore();
 
    const [continueWithEmail, setContinueWithEmail] = useState(false);
@@ -52,7 +53,9 @@ export default function LoginForm() {
 
          toast.success(res?.data?.message || "Welcome back!");
          reset();
-         router.push("/dashboard");
+
+         const redirectTo = searchParams.get("redirect") || "/dashboard";
+         router.push(redirectTo);
       }
       catch (error: unknown) {
          const message =

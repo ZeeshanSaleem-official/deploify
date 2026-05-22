@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -23,11 +23,13 @@ export default function RequestPasswordResetForm() {
       mode: "onTouched",
    });
 
+   const [isRequested, setIsRequested] = useState(false);
+
    const onSubmit = useCallback(async (data: IRequestPassReset) => {
       try {
-         const res = await axios.post("/auth/request-password-reset", data);
-         toast.success(res?.data?.message || "Password reset link sent to your email!");
+         await axios.post("/auth/request-password-reset", data);
          reset();
+         setIsRequested(true);
       } catch (error: unknown) {
          const message = error instanceof AxiosError
             ? error.response?.data?.error
@@ -35,6 +37,20 @@ export default function RequestPasswordResetForm() {
          toast.error(message || "Network Failure! Please try again.");
       }
    }, [reset]);
+
+   if (isRequested) {
+      return (
+         <div className="theme-animation flex flex-col items-center justify-center text-center space-y-4 pt-10 pb-5">
+            <div className="bg-green-500/10 p-4 rounded-full border border-green-500/20">
+               <IoMailOutline className="text-green-500" size={48} />
+            </div>
+            <h3 className="text-xl font-bold text-gray-200">Reset Link Sent!</h3>
+            <p className="text-sm text-gray-400">
+               If an account with that email exists, we have sent a password reset link. Please check your inbox.
+            </p>
+         </div>
+      );
+   }
 
    return (
       <form
