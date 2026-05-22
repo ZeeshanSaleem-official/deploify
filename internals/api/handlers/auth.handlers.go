@@ -6,7 +6,6 @@ import (
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/services"
-	"github.com/ixismail/backend-deploify/internals/api/utils"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/req"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
@@ -210,80 +209,6 @@ func (h *AuthHandler) HandleRefreshToken(w http.ResponseWriter, r *http.Request)
 	res.JSON(w, "Token refreshed successfully", http.StatusOK, map[string]string{
 		"accessToken": newAccessToken,
 	})
-}
-
-
-// HandleContinueWithGithub initiates the GitHub OAuth2 login flow.
-// It generates a secure state token, sets it as an HTTP-only cookie, and 
-// redirects the user to GitHub's authorization URL.
-func (h *AuthHandler) HandleContinueWithGithub(w http.ResponseWriter, r *http.Request) {
-	// Generate a random 32-character string to act as the OAuth state.
-	// This helps prevent Cross-Site Request Forgery (CSRF) attacks.
-	state := utils.GenerateToken(32)
-	
-	// Create a secure cookie to store the state token on the client's browser.
-	http.SetCookie(w, &http.Cookie{
-		Name:     "oauthState",
-		Value:    state,
-		Expires:  time.Now().Add(5 * time.Minute),
-		HttpOnly: true,
-		Secure:   h.service.Envs.Environment == "prod",
-		SameSite: http.SameSiteLaxMode,
-		Path:     "/",
-	})
-
-	// Get the GitHub authorization URL including the generated state token.
-	url := h.service.GetGithubAuthURL(state)
-
-	// Redirect the user's browser to the GitHub authorization page.
-	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
-}
-
-// HandleContinueWithGithubCallback handles the callback from GitHub after a successful authorization.
-// It validates the OAuth state, exchanges the authorization code for an access token,
-// retrieves user data, and establishes a user session by setting a session cookie.
-func (h *AuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r *http.Request) {
-	// Retrieve the state cookie that was set during the initial request.
-	cookie, err := r.Cookie("oauthState")
-
-	// Verify that the cookie exists and its value matches the 'state' query parameter returned by GitHub.
-	// If they don't match, it might be a CSRF attack.
-	if err != nil || r.URL.Query().Get("state") != cookie.Value {
-		res.HandleAPIError(w, apperr.NewBadRequest("Invalid oauth state"))
-		return
-	}
-
-	// Extract the authorization code returned by GitHub from the query parameters.
-	code := r.URL.Query().Get("code")
-	if code == "" {
-		res.HandleAPIError(w, apperr.NewBadRequest("Code not provided"))
-		return
-	}
-
-	// Capture the user agent and client IP for security and session tracking purposes.
-	userAgent := r.UserAgent()
-	clientIp := r.RemoteAddr
-	
-	// Delegate the core authentication logic (token exchange, user creation, session generation) to the service layer.
-	sessionToken, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp)
-	if err != nil {
-		res.HandleAPIError(w, err)
-		return
-	}
-
-	// Set the newly generated session token as an HTTP-only cookie.
-	// This cookie will be used to authenticate subsequent requests.
-	http.SetCookie(w, &http.Cookie{
-		Name:     "sessionToken",
-		Value:    sessionToken,
-		Expires:  time.Now().Add(7 * 24 * time.Hour), 
-		HttpOnly: true,
-		Secure:   h.service.Envs.Environment == "prod",
-		SameSite: http.SameSiteLaxMode,
-		Path:     "/",
-	})
-
-	http.Redirect(w, r, h.service.Envs.FrontendBaseUrl + "/dashboard", http.StatusSeeOther)
 }
 
 func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {

@@ -28,24 +28,17 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	})
 
 	repo := repository.New(dbpool)
+	
 	authService := services.NewAuthService(repo, producer, envs)
 	authHandler := handlers.NewAuthHandler(authService)
+	
+	oauthService := services.NewOAuthService(repo, envs)
+	oauthHandler := handlers.NewOAuthHandler(oauthService)
 
 	r.Route("/api/v1", func(r chi.Router) {
 
-		// Auth Routes
-		r.Post("/auth/register", authHandler.HandleRegister)
-
-		r.Get("/auth/github", authHandler.HandleContinueWithGithub)
-		r.Get("/auth/github/callback", authHandler.HandleContinueWithGithubCallback)
-
-		// r.Get("/auth/gitlab", authHandler.HandleContinueWithGitlab)
-		// r.Get("/auth/gitlab/callback", authHandler.HandleContinueWithGitlabCallback)
-
-		// r.Get("/auth/bitbucket", authHandler.HandleContinueWithBitbucket)
-		// r.Get("/auth/bitbucket/callback", authHandler.HandleContinueWithBitbucketCallback)
-
-		r.Post("/auth/logout", authHandler.HandleLogout)
+		r.Mount("/auth", AuthRoutes(authHandler))
+		r.Mount("/oauth", OauthRoutes(oauthHandler))
 	})
 
 	return r
