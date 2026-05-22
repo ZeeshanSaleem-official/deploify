@@ -19,6 +19,9 @@ func AuthRoutes(h *handlers.AuthHandler) *chi.Mux {
 	r.Post("/reset-password", h.HandleResetPassword)
 	r.Post("/request-password-reset", h.HandleRequestPasswordReset)
 
+	// GET ROUTES
+	r.Get("/users/{id}", h.HandleGetUserById)
+
 	return r
 }
 

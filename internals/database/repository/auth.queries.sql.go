@@ -261,6 +261,35 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const getUserById = `-- name: GetUserById :one
+SELECT "id", "fullName", "email", "avatarUrl", "isVerified", "createdAt", "updatedAt" FROM users WHERE id = $1 LIMIT 1
+`
+
+type GetUserByIdRow struct {
+	ID         pgtype.UUID        `json:"id"`
+	FullName   pgtype.Text        `json:"fullName"`
+	Email      string             `json:"email"`
+	AvatarUrl  pgtype.Text        `json:"avatarUrl"`
+	IsVerified bool               `json:"isVerified"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
+}
+
+func (q *Queries) GetUserById(ctx context.Context, id pgtype.UUID) (GetUserByIdRow, error) {
+	row := q.db.QueryRow(ctx, getUserById, id)
+	var i GetUserByIdRow
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.IsVerified,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getUserOAuthConnection = `-- name: GetUserOAuthConnection :one
 SELECT id, "userId", provider, "providerUserId", "providerUsername", "providerAccessToken", "providerRefreshToken", "providerAccessTokenExpiresAt", "createdAt", "updatedAt" FROM "userOauthConnections" 
 WHERE "provider" = $1 AND "providerUserId" = $2 LIMIT 1

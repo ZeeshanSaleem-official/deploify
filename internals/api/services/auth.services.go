@@ -2,9 +2,8 @@ package services
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
+	"log"
 	"net/netip"
 	"strings"
 	"time"
@@ -51,12 +50,9 @@ func (s *AuthService) Register(ctx context.Context, req dtos.RegisterRequest) (d
 		return dtos.RegisterResponse{}, apperr.NewConflict("A user with this email address already exists.")
 	}
 
-	// Generate Verify Email Token
-	token := utils.GenerateToken(32)
-	// Generate Verify Email Token Expiry
-	tokenExpiry := utils.GenerateExpiryTime(30)
-	// Hash Password
-	hashedPassword, _ := bcrypt.HashPassword(req.Password)
+	token := utils.GenerateToken(60) // Generate Verify Email Token
+	tokenExpiry := utils.GenerateExpiryTime(30) // Generate Verify Email Token Expiry
+	hashedPassword, _ := bcrypt.HashPassword(req.Password) // Hash Password
 
 	var finalUser dtos.RegisterResponse
 
@@ -121,7 +117,7 @@ func (s *AuthService) VerifyEmail(ctx context.Context, req dtos.VerifyEmailReque
 	_, err := s.repo.VerifyUserEmailWithToken(ctx, pgtype.Text{String: req.Token, Valid: true})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return apperr.NewBadRequest("The verify email token is invalid or has expired.")
+			return apperr.NewBadRequest("The email verification link is invalid or has expired. Try signing up again.")
 		}
 		return apperr.NewInternal(err, "Failed to verify email.")
 	}
@@ -129,14 +125,7 @@ func (s *AuthService) VerifyEmail(ctx context.Context, req dtos.VerifyEmailReque
 	return nil
 }
 
-// hashToken returns a hex-encoded SHA-256 hash of the given token.
-// We store the hash in the database so a DB breach does not expose raw refresh tokens.
-func hashToken(token string) string {
-	h := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(h[:])
-}
-
-func (s *AuthService) Login(ctx context.Context, req dtos.LoginRequest, userAgent string, clientIp string) (dtos.LoginResponse, string, error) {
+func (s *AuthService) Login(ctx context.Context, req dtos.LoginRequest, userAgent string, clientIp string) ( string, string, error) {
 
 	// Sanitize & Normalize Incoming Data
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
@@ -144,33 +133,34 @@ func (s *AuthService) Login(ctx context.Context, req dtos.LoginRequest, userAgen
 	// Fetch user by email
 	user, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
-		return dtos.LoginResponse{}, "", apperr.NewUnauthorized("Invalid email or password.")
+		return "", "", apperr.NewUnauthorized("Invalid email or password.")
 	}
 
 	// Ensure the user's email has been verified
 	if !user.IsVerified {
-		return dtos.LoginResponse{}, "", apperr.NewUnauthorized("Please verify your email address before logging in.")
+		return "", "", apperr.NewUnauthorized("Please verify your email address before logging in.")
 	}
 
 	// Ensure the user has a password set (not a social-only account)
 	if !user.PasswordHash.Valid || user.PasswordHash.String == "" {
-		return dtos.LoginResponse{}, "", apperr.NewUnauthorized("This account was created via social login. Please sign in with your social provider.")
+		return "", "", apperr.NewUnauthorized("This account was created via social login. Please sign in with your social provider.")
 	}
 
 	// Verify Password
 	if err := bcrypt.VerifyPassword(user.PasswordHash.String, req.Password); err != nil {
-		return dtos.LoginResponse{}, "", apperr.NewUnauthorized("Invalid email or password.")
+		return "", "", apperr.NewUnauthorized("Invalid email or password.")
 	}
 
 	// Generate Access & Refresh JWT Tokens
-	accessToken, err := jwt.GenerateAccessToken(user.ID, user.FullName.String, user.Email, s.Envs)
+	accessToken, err := jwt.GenerateAccessToken(user.ID, s.Envs)
 	if err != nil {
-		return dtos.LoginResponse{}, "", apperr.NewInternal(err, "Failed to generate session tokens.")
+		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", user.ID, err)
+		return "", "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
 	}
-
-	refreshToken, err := jwt.GenerateRefreshToken(user.ID, user.FullName.String, user.Email, s.Envs)
+	refreshToken, err := jwt.GenerateRefreshToken(user.ID, s.Envs)
 	if err != nil {
-		return dtos.LoginResponse{}, "", apperr.NewInternal(err, "Failed to generate session tokens.")
+		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", user.ID, err)
+		return "", "",  apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
 	}
 
 	var cIP *netip.Addr
@@ -183,28 +173,35 @@ func (s *AuthService) Login(ctx context.Context, req dtos.LoginRequest, userAgen
 	// Create Session
 	_, err = s.repo.CreateSession(ctx, repository.CreateSessionParams{
 		UserId:       user.ID,
-		RefreshToken: hashToken(refreshToken),
+		RefreshToken: utils.HashToken(refreshToken),
 		UserAgent:    pgtype.Text{String: userAgent, Valid: true},
 		ClientIp:     cIP,
 		ExpiresAt:    pgtype.Timestamptz{Time: time.Now().Add(7 * 24 * time.Hour), Valid: true},
 	})
 	if err != nil {
-		return dtos.LoginResponse{}, "", apperr.NewInternal(err, "Failed to initialize secure session.")
+		log.Printf("ERROR: Failed to Create Session for user %s: %v\n", user.ID, err)
+		return "", "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
 	}
 
 	// Build Login Response DTO
-	responseDTO := dtos.LoginResponse{
-		AccessToken: accessToken,
-		User: dtos.UserResponse{
-			ID:         user.ID,
-			FullName:   user.FullName.String,
-			Email:      user.Email,
-			IsVerified: user.IsVerified,
-			AvatarUrl:  user.AvatarUrl,
-		},
+	// responseDTO := dtos.LoginResponse{
+	// 	AccessToken: accessToken,
+	// 	User: dtos.UserResponse{
+	// 		ID:         user.ID,
+	// 		FullName:   user.FullName.String,
+	// 		Email:      user.Email,
+	// 		IsVerified: user.IsVerified,
+	// 		AvatarUrl:  user.AvatarUrl,
+	// 	},
+	// }
+
+	sessionToken, err := jwt.GenerateSession(user.ID, user.Email, accessToken, refreshToken, s.Envs)
+	if err != nil {
+		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", user.ID, err)
+		return "", "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
 	}
 
-	return responseDTO, refreshToken, nil
+	return sessionToken, user.ID.String(), nil
 }
 
 func (s *AuthService) RequestPasswordReset(ctx context.Context, req dtos.RequestPassResetRequest) error {
@@ -231,7 +228,7 @@ func (s *AuthService) RequestPasswordReset(ctx context.Context, req dtos.Request
 	// Queue Email
 	emailBody, _ := mailer.RenderTemplate("reset_password.html", map[string]string{
 		"Name":      user.FullName.String,
-		"ActionURL": s.Envs.FrontendBaseUrl + "/reset-pass?token=" + token,
+		"ActionURL": s.Envs.FrontendBaseUrl + "/reset-password?token=" + token,
 	})
 	_ = s.taskProducer.EnqueueSendEmailTask(ctx, mailer.EmailPayload{
 		To:      user.Email,
@@ -259,7 +256,7 @@ func (s *AuthService) ResetPassword(ctx context.Context, req dtos.ResetPasswordR
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return apperr.NewBadRequest("Invalid or expired reset token.")
+			return apperr.NewBadRequest("The password reset link is invalid or has expired. Try requesting a reset again.")
 		}
 		return apperr.NewInternal(err, "Failed to reset password. Please try again later.")
 	}
@@ -267,57 +264,68 @@ func (s *AuthService) ResetPassword(ctx context.Context, req dtos.ResetPasswordR
 	return nil
 }
 
-func (s *AuthService) RefreshAccessToken(ctx context.Context, rawRefreshToken string) (string, string, error) {
+func (s *AuthService) RefreshAccessToken(ctx context.Context, sessionToken string) (string, error) {
 
-	// Validate the refresh token JWT signature and expiry
-	_, err := jwt.ValidateRefreshToken(rawRefreshToken, s.Envs)
+	// Validate the session token JWT signature and expiry (it's okay if access token inside is expired)
+	claims, err := jwt.ValidateSessionToken(sessionToken, s.Envs)
 	if err != nil {
-		return "", "", apperr.NewUnauthorized("Invalid or expired refresh token.")
+		return "", apperr.NewUnauthorized("Invalid or expired session token.")
 	}
 
-	// Look up the session by the hashed token (ensures it hasn't been revoked)
-	oldHash := hashToken(rawRefreshToken)
+	// Look up the session by the hashed refresh token (ensures it hasn't been revoked)
+	oldHash := utils.HashToken(claims.RefreshToken)
 	session, err := s.repo.GetSessionByToken(ctx, oldHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", "", apperr.NewUnauthorized("Session not found or has been revoked.")
+			return "", apperr.NewUnauthorized("Session not found or has been revoked.")
 		}
-		return "", "", apperr.NewInternal(err, "Failed to validate session.")
+		return "", apperr.NewInternal(err, "Failed to validate session.")
 	}
 
-	// Generate a new access token with fresh user data from the DB
-	newAccessToken, err := jwt.GenerateAccessToken(session.UserId,
-		session.FullName.String,
-		session.Email,
-		s.Envs)
+	// Generate a new access token
+	newAccessToken, err := jwt.GenerateAccessToken(session.UserId, s.Envs)
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to generate access token.")
+		log.Printf("ERROR: Failed to generate access token for user %s: %v\n", session.UserId, err)
+		return "", apperr.NewInternal(err, "Failed to generate access token.")
 	}
 
 	// Generate a new refresh token (token rotation — old token is now invalid)
-	newRefreshToken, err := jwt.GenerateRefreshToken(session.UserId, session.FullName.String, session.Email, s.Envs)
+	newRefreshToken, err := jwt.GenerateRefreshToken(session.UserId, s.Envs)
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to generate refresh token.")
+		log.Printf("ERROR: Failed to generate refresh token for user %s: %v\n", session.UserId, err)
+		return "", apperr.NewInternal(err, "Failed to generate refresh token.")
 	}
 
 	// Rotate the session: replace old hash with new hash and extend expiry
 	err = s.repo.RotateSessionToken(ctx, repository.RotateSessionTokenParams{
 		RefreshToken:   oldHash,
-		RefreshToken_2: hashToken(newRefreshToken),
+		RefreshToken_2: utils.HashToken(newRefreshToken),
 		ExpiresAt:      pgtype.Timestamptz{Time: time.Now().Add(7 * 24 * time.Hour), Valid: true},
 	})
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to rotate session token.")
+		return "", apperr.NewInternal(err, "Failed to rotate session token.")
 	}
 
-	return newAccessToken, newRefreshToken, nil
+	// Generate a new session token
+	newSessionToken, err := jwt.GenerateSession(session.UserId, session.Email, newAccessToken, newRefreshToken, s.Envs)
+	if err != nil {
+		log.Printf("ERROR: Failed to generate session token for user %s: %v\n", session.UserId, err)
+		return "", apperr.NewInternal(err, "Failed to generate session token.")
+	}
+
+	return newSessionToken, nil
 }
 
-func (s *AuthService) Logout(ctx context.Context, rawRefreshToken string) error {
+func (s *AuthService) Logout(ctx context.Context, sessionToken string) error {
+
+	claims, err := jwt.ValidateSessionToken(sessionToken, s.Envs)
+	if err != nil {
+		return apperr.NewUnauthorized("Invalid session token.")
+	}
 
 	// Delete the session matching the hashed refresh token
-	tokenHash := hashToken(rawRefreshToken)
-	_, err := s.repo.DeleteSessionByToken(ctx, tokenHash)
+	tokenHash := utils.HashToken(claims.RefreshToken)
+	_, err = s.repo.DeleteSessionByToken(ctx, tokenHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NewUnauthorized("Session not found or already expired.")
@@ -328,10 +336,15 @@ func (s *AuthService) Logout(ctx context.Context, rawRefreshToken string) error 
 	return nil
 }
 
-func (s *AuthService) LogoutAllDevices(ctx context.Context, rawRefreshToken string) error {
+func (s *AuthService) LogoutAllDevices(ctx context.Context, sessionToken string) error {
+
+	claims, err := jwt.ValidateSessionToken(sessionToken, s.Envs)
+	if err != nil {
+		return apperr.NewUnauthorized("Invalid session token.")
+	}
 
 	// Delete the current session to get the userId
-	tokenHash := hashToken(rawRefreshToken)
+	tokenHash := utils.HashToken(claims.RefreshToken)
 	userId, err := s.repo.DeleteSessionByToken(ctx, tokenHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -347,4 +360,28 @@ func (s *AuthService) LogoutAllDevices(ctx context.Context, rawRefreshToken stri
 	}
 
 	return nil
+}
+
+func (s *AuthService) GetUserById(ctx context.Context, id string) (dtos.UserResponse, error) {
+	var pgId pgtype.UUID
+	err := pgId.Scan(id)
+	if err != nil {
+		return dtos.UserResponse{}, apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	user, err := s.repo.GetUserById(ctx, pgId)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dtos.UserResponse{}, apperr.NewNotFound("User not found.")
+		}
+		return dtos.UserResponse{}, apperr.NewInternal(err, "Failed to retrieve user.")
+	}
+
+	return dtos.UserResponse{
+		ID:         user.ID,
+		FullName:   user.FullName.String,
+		Email:      user.Email,
+		IsVerified: user.IsVerified,
+		AvatarUrl:  user.AvatarUrl,
+	}, nil
 }

@@ -36,3 +36,10 @@ func GenerateToken(length int) string {
 	
 	return token[:length]
 }
+
+// HashToken returns a hex-encoded SHA-256 hash of the given token.
+// We store the hash in the database so a DB breach does not expose raw refresh tokens.
+func HashToken(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}

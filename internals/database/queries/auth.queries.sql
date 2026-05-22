@@ -154,3 +154,6 @@ INSERT INTO "userSessions" (
 -- name: RevokeUserSessionByRefreshToken :exec
 DELETE FROM "userSessions"
 WHERE "refreshToken" = $1;
+
+-- name: GetUserById :one
+SELECT "id", "fullName", "email", "avatarUrl", "isVerified", "createdAt", "updatedAt" FROM users WHERE id = $1 LIMIT 1;

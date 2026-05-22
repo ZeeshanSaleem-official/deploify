@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
@@ -102,7 +104,7 @@ func (h *AuthHandler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	if clientIp == "" { clientIp = r.RemoteAddr }
 
 	// Login User Business Logic
-	loginResponse, refreshToken, err := h.service.Login(r.Context(), reqDto, userAgent, clientIp)
+	sessionToken, userId, err := h.service.Login(r.Context(), reqDto, userAgent, clientIp)
 	if err != nil {
 		res.HandleAPIError(w, err) 
 		return
@@ -110,9 +112,9 @@ func (h *AuthHandler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	// Set Cookie
 	cookie := http.Cookie{
-		Name:     "refreshToken",
-		Value:    refreshToken,
-		Expires:  time.Now().Add(time.Hour * 24 * 7),
+		Name:     "session",
+		Value:    sessionToken,
+		Expires:  time.Now().Add(7 * 24 * time.Hour),
 		HttpOnly: true,
 		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
@@ -121,7 +123,7 @@ func (h *AuthHandler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &cookie)
 
 	// Return Success Response
-	res.JSON(w, "Login successful", http.StatusOK, loginResponse)
+	res.JSON(w, "Login successful", http.StatusOK, userId)
 }
 
 func (h *AuthHandler) HandleRequestPasswordReset(w http.ResponseWriter, r *http.Request) {
@@ -180,24 +182,24 @@ func (h *AuthHandler) HandleResetPassword(w http.ResponseWriter, r *http.Request
 
 func (h *AuthHandler) HandleRefreshToken(w http.ResponseWriter, r *http.Request) {
 
-	// Read refresh token from HttpOnly cookie
-	cookie, err := r.Cookie("refreshToken")
+	// Read session from HttpOnly cookie
+	cookie, err := r.Cookie("session")
 	if err != nil {
-		res.HandleAPIError(w, apperr.NewUnauthorized("Refresh token not found."))
+		res.HandleAPIError(w, apperr.NewUnauthorized("Session cookie not found."))
 		return
 	}
 
 	// Refresh Access Token Business Logic
-	newAccessToken, newRefreshToken, err := h.service.RefreshAccessToken(r.Context(), cookie.Value)
+	newSessionToken, err := h.service.RefreshAccessToken(r.Context(), cookie.Value)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
 	}
 
-	// Set new refresh token cookie (rotation)
+	// Set new session cookie
 	http.SetCookie(w, &http.Cookie{
-		Name:     "refreshToken",
-		Value:    newRefreshToken,
+		Name:     "session",
+		Value:    newSessionToken,
 		Expires:  time.Now().Add(time.Hour * 24 * 7),
 		HttpOnly: true,
 		Secure:   true,
@@ -205,18 +207,15 @@ func (h *AuthHandler) HandleRefreshToken(w http.ResponseWriter, r *http.Request)
 		Path:     "/",
 	})
 
-	// Return new access token
-	res.JSON(w, "Token refreshed successfully", http.StatusOK, map[string]string{
-		"accessToken": newAccessToken,
-	})
+	res.JSON(w, "Token refreshed successfully", http.StatusOK, nil)
 }
 
 func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 
-	// Read refresh token from HttpOnly cookie
-	cookie, err := r.Cookie("refreshToken")
+	// Read session from HttpOnly cookie
+	cookie, err := r.Cookie("session")
 	if err != nil {
-		res.HandleAPIError(w, apperr.NewUnauthorized("Refresh token not found."))
+		res.HandleAPIError(w, apperr.NewUnauthorized("Session cookie not found."))
 		return
 	}
 
@@ -227,9 +226,9 @@ func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Clear the refresh token cookie
+	// Clear the session cookie
 	http.SetCookie(w, &http.Cookie{
-		Name:     "refreshToken",
+		Name:     "session",
 		Value:    "",
 		MaxAge:   -1,
 		HttpOnly: true,
@@ -243,10 +242,10 @@ func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) HandleLogoutAllDevices(w http.ResponseWriter, r *http.Request) {
 
-	// Read refresh token from HttpOnly cookie
-	cookie, err := r.Cookie("refreshToken")
+	// Read session from HttpOnly cookie
+	cookie, err := r.Cookie("session")
 	if err != nil {
-		res.HandleAPIError(w, apperr.NewUnauthorized("Refresh token not found."))
+		res.HandleAPIError(w, apperr.NewUnauthorized("Session cookie not found."))
 		return
 	}
 
@@ -257,9 +256,9 @@ func (h *AuthHandler) HandleLogoutAllDevices(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	// Clear the refresh token cookie
+	// Clear the session cookie
 	http.SetCookie(w, &http.Cookie{
-		Name:     "refreshToken",
+		Name:     "session",
 		Value:    "",
 		MaxAge:   -1,
 		HttpOnly: true,
@@ -269,4 +268,21 @@ func (h *AuthHandler) HandleLogoutAllDevices(w http.ResponseWriter, r *http.Requ
 	})
 
 	res.JSON(w, "Logged out from all devices successfully", http.StatusOK, nil)
+}
+
+func (h *AuthHandler) HandleGetUserById(w http.ResponseWriter, r *http.Request) {
+	// We use chi.URLParam to get the 'id' parameter from the URL path.
+	id := chi.URLParam(r, "id")
+	if id == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("User ID is required."))
+		return
+	}
+
+	user, err := h.service.GetUserById(r.Context(), id)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "User retrieved successfully", http.StatusOK, user)
 }
