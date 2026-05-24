@@ -9,7 +9,7 @@ export default function SocialLoginForm() {
    const handleSocialLogin = (provider: IProvider) => {
       const backendUrl = `${env.NEXT_PUBLIC_BACKEND_URL}/api/v1`;
 
-      window.location.href = `${backendUrl}/auth/${provider}`;
+      window.location.href = `${backendUrl}/oauth/${provider}`;
    };
 
    return (

@@ -1,0 +1,84 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import {
+    FiSettings, FiSmile, FiMonitor, FiSun, FiMoon,
+    FiHome, FiEdit2, FiLifeBuoy, FiBook, FiLogOut
+} from "react-icons/fi";
+
+export default function UserDropdown() {
+    const user = {
+        fullName: "John Doe",
+        email: "[EMAIL_ADDRESS]",
+    }
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    // Close on click outside
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    return (
+        <div className="relative z-50" ref={dropdownRef}>
+            {/* Avatar Button */}
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-8 h-8 rounded-full border border-white/10 bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center text-white font-bold text-xs ring-2 ring-transparent focus:ring-white/20 outline-none cursor-pointer"
+            >
+                {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+            </button>
+
+            {/* Dropdown Menu */}
+            {isOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-[#0f0f0f] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                    {/* User Info Header */}
+                    <div className="p-4 flex items-center justify-between border-b border-white/10">
+                        <div className="overflow-hidden pr-2">
+                            <p className="text-white font-semibold text-[15px] truncate">{user?.fullName || 'User'}</p>
+                            <p className="text-white/50 text-[13px] truncate">{user?.email || 'user@example.com'}</p>
+                        </div>
+                        <button className="text-white/50 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
+                            <FiSettings className="text-lg" />
+                        </button>
+                    </div>
+
+                    {/* Menu Items */}
+                    <div className="py-2">
+                        <MenuItem icon={<FiSmile />} label="Feedback" />
+
+                        <MenuItem icon={<FiHome />} label="Home Page" />
+                        <MenuItem icon={<FiLifeBuoy />} label="Help" />
+                        <MenuItem icon={<FiBook />} label="Docs" />
+
+                        <div className="h-px bg-white/10 my-2 mx-4"></div>
+
+                        <MenuItem icon={<FiLogOut />} label="Log Out" />
+                    </div>
+
+                    {/* Pro Upgrade */}
+                    <div className="px-3 pb-3 bg-[#141414]">
+                        <button className="w-full py-2.5 bg-white text-black rounded-lg text-sm font-semibold hover:bg-gray-200 transition-colors">
+                            Upgrade to Pro
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function MenuItem({ icon, label }: { icon: React.ReactNode, label: string }) {
+    return (
+        <div className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group">
+            <span className="text-sm font-medium text-white/90">{label}</span>
+            <span className="text-white/40 group-hover:text-white/80 transition-colors">{icon}</span>
+        </div>
+    );
+}

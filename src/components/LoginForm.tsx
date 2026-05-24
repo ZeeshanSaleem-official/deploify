@@ -44,10 +44,9 @@ export default function LoginForm() {
 
    const onSubmit = useCallback(async (data: ILogin) => {
       try {
-         const res = await axios.post("/auth/login", data);
-         const userId = res?.data?.data ?? "";
+         await axios.post("/auth/login", data);
          setIsRedirecting(true);
-         router.push(`/u/${userId}`);
+         router.push(`/dashboard`);
       }
       catch (error: unknown) {
          const message =
