@@ -53,6 +53,16 @@ input:-webkit-autofill {
    width: 6px;
 }
 
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-button:single-button,
+.custom-scrollbar::-webkit-scrollbar-button {
+   display: none !important;
+   height: 0px !important;
+   width: 0px !important;
+   opacity: 0 !important;
+   visibility: hidden !important;
+}
+
 .custom-scrollbar::-webkit-scrollbar-track {
    background: transparent;
 }
@@ -65,8 +75,4 @@ input:-webkit-autofill {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
    background: #555555;
 }
-
-.custom-scrollbar {
-   scrollbar-width: thin;
-   scrollbar-color: #333333 transparent;
-}
+
