@@ -3,13 +3,16 @@ package router
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/ixismail/backend-deploify/internals/api/handlers"
+	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
+	"github.com/ixismail/backend-deploify/internals/config/env"
 )
 
-func UserRoutes(h *handlers.UserHandler) *chi.Mux {
+func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 
 	r := chi.NewRouter()
 
-	r.Get("/user/{id}", h.HandleGetUserById)
+	// Apply the middleware specifically to this route
+	r.With(middleware.RequireAuth(envs)).Get("/get-by-id/{id}", h.HandleGetUserById)
 
 	return r
 }

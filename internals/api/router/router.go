@@ -35,10 +35,14 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	oauthService := services.NewOAuthService(repo, envs)
 	oauthHandler := handlers.NewOAuthHandler(oauthService)
 
+	userService := services.NewUserService(repo)
+	userHandler := handlers.NewUserHandler(userService)
+
 	r.Route("/api/v1", func(r chi.Router) {
 
-		r.Mount("/auth", AuthRoutes(authHandler))
+		r.Mount("/auth", AuthRoutes(authHandler, envs))
 		r.Mount("/oauth", OauthRoutes(oauthHandler))
+		r.Mount("/users", UserRoutes(userHandler, envs))
 	})
 
 	return r

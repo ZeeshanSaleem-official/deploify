@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
+	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
 	"github.com/ixismail/backend-deploify/internals/api/utils/req"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
 	"github.com/ixismail/backend-deploify/internals/api/utils/validator"
@@ -102,15 +104,10 @@ func (h *AuthHandler) HandleRefreshToken(w http.ResponseWriter, r *http.Request)
 
 func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 
-	// Read session from HttpOnly cookie
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		res.HandleAPIError(w, apperr.NewUnauthorized("Session cookie not found."))
-		return
-	}
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 
 	// Logout Business Logic
-	err = h.service.Logout(r.Context(), cookie.Value)
+	err := h.service.Logout(r.Context(), claims.RefreshToken)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
@@ -132,15 +129,10 @@ func (h *AuthHandler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) HandleLogoutAllDevices(w http.ResponseWriter, r *http.Request) {
 
-	// Read session from HttpOnly cookie
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		res.HandleAPIError(w, apperr.NewUnauthorized("Session cookie not found."))
-		return
-	}
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 
 	// Logout All Devices Business Logic
-	err = h.service.LogoutAllDevices(r.Context(), cookie.Value)
+	err := h.service.LogoutAllDevices(r.Context(), claims.UserID)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
