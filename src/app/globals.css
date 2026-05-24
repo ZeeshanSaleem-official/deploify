@@ -48,6 +48,24 @@ input:-webkit-autofill {
    -webkit-text-fill-color: white !important;
 }
 
+/* Main Scrollbar */
+::-webkit-scrollbar {
+   width: 9px;
+}
+
+::-webkit-scrollbar-track {
+   background: #111111;
+}
+
+::-webkit-scrollbar-thumb {
+   background: #666666;
+   border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+   background: #555555;
+}
+
 /* Custom Scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
    width: 6px;
@@ -75,4 +93,4 @@ input:-webkit-autofill {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
    background: #555555;
 }
-
+

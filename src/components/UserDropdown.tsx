@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import {
-    FiSettings, FiSmile, FiMonitor, FiSun, FiMoon,
-    FiHome, FiEdit2, FiLifeBuoy, FiBook, FiLogOut
+    FiSettings, FiSmile, FiHome,
+    FiLifeBuoy, FiBook, FiLogOut
 } from "react-icons/fi";
 
 export default function UserDropdown() {
@@ -26,18 +26,26 @@ export default function UserDropdown() {
     }, []);
 
     return (
-        <div className="relative z-50" ref={dropdownRef}>
-            {/* Avatar Button */}
-            <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-8 h-8 rounded-full border border-white/10 bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center text-white font-bold text-xs ring-2 ring-transparent focus:ring-white/20 outline-none cursor-pointer"
-            >
-                {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
-            </button>
+        <>
+            {/* Backdrop */}
+            <div
+                className={`fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+                onClick={() => setIsOpen(false)}
+            />
 
-            {/* Dropdown Menu */}
-            {isOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-[#0f0f0f] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="relative z-50" ref={dropdownRef}>
+                {/* Avatar Button */}
+                <button
+                    onClick={() => setIsOpen(!isOpen)}
+                    className="w-8 h-8 rounded-full border border-white/10 bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center text-white font-bold text-xs ring-2 ring-transparent focus:ring-white/20 outline-none cursor-pointer"
+                >
+                    {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                </button>
+
+                {/* Dropdown Menu */}
+                <div
+                    className={`absolute right-0 mt-2 w-72 bg-[#0f0f0f] border border-white/10 rounded-xl shadow-2xl overflow-hidden origin-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'opacity-100 scale-y-100 pointer-events-auto' : 'opacity-0 scale-y-95 pointer-events-none'}`}
+                >
                     {/* User Info Header */}
                     <div className="p-4 flex items-center justify-between border-b border-white/10">
                         <div className="overflow-hidden pr-2">
@@ -69,8 +77,8 @@ export default function UserDropdown() {
                         </button>
                     </div>
                 </div>
-            )}
-        </div>
+            </div>
+        </>
     );
 }
 
