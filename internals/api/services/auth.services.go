@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// AuthService encapsulates the business logic for user authentication.
+// AuthService encapsulates the business logic for
+// user authentication via Email and Password.
 type AuthService struct {
 	repo                 *repository.Queries
 	taskProducer         *worker.Producer
@@ -56,9 +57,8 @@ func (s *AuthService) Register(ctx context.Context, req dtos.RegisterRequest) (d
 
 	var finalUser dtos.RegisterResponse
 
-	// If User Exists But Not Verified
+	// If User Exists But Not Verified - Update Unverified User With New Data
 	if err == nil && !existingUser.IsVerified {
-		// Update Unverified User
 		u, err := s.repo.UpdateUnverifiedUser(ctx, repository.UpdateUnverifiedUserParams{
 			Email:                  req.Email,
 			FullName:               pgtype.Text{String: req.FullName, Valid: true},
@@ -69,12 +69,9 @@ func (s *AuthService) Register(ctx context.Context, req dtos.RegisterRequest) (d
 		if err != nil {
 			return dtos.RegisterResponse{}, apperr.NewInternal(err, "Failed to create user")
 		}
-
 		finalUser = dtos.RegisterResponse{ID: u.ID}
-
-	// If User Does Not Exist or Not Verified
-	} else {
-		// Insert New User
+		
+	} else { // If User Does Not Exist - Insert New User
 		u, err := s.repo.RegisterUserInDB(ctx, repository.RegisterUserInDBParams{
 			Email:                  req.Email,
 			FullName:               pgtype.Text{String: req.FullName, Valid: true},
@@ -83,13 +80,11 @@ func (s *AuthService) Register(ctx context.Context, req dtos.RegisterRequest) (d
 			VerifyEmailTokenExpiry: pgtype.Timestamptz{Time: tokenExpiry, Valid: true},
 		})
 		if err != nil {
-			// PostgreSQL Duplicate Key Error
-			if strings.Contains(err.Error(), "23505") {
+			if strings.Contains(err.Error(), "23505") { // PostgreSQL Duplicate Key Error
 				return dtos.RegisterResponse{}, apperr.NewConflict("A user with this email address already exists.")
 			}
 			return dtos.RegisterResponse{}, apperr.NewInternal(err, "Failed to create user")
 		}
-
 		finalUser = dtos.RegisterResponse{ID: u.ID}
 	}
 
@@ -113,10 +108,13 @@ func (s *AuthService) VerifyEmail(ctx context.Context, req dtos.VerifyEmailReque
 	// Sanitize & Normalize Incoming Data
 	req.Token = strings.TrimSpace(req.Token)
 
-	// Single DB Call: Verify token, check expiry, and update verified status
+	// Single DB Call: 
+	// - Update Verification Status to `true` and set email tokens to `NULL`
+	// 		- Where verify email token matches the token provided
+	// 		- And token has not expired yet
 	_, err := s.repo.VerifyUserEmailWithToken(ctx, pgtype.Text{String: req.Token, Valid: true})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) { // No Rows Returned (Token Invalid or Expired)
 			return apperr.NewBadRequest("The email verification link is invalid or has expired. Try signing up again.")
 		}
 		return apperr.NewInternal(err, "Failed to verify email.")
@@ -360,28 +358,4 @@ func (s *AuthService) LogoutAllDevices(ctx context.Context, sessionToken string)
 	}
 
 	return nil
-}
-
-func (s *AuthService) GetUserById(ctx context.Context, id string) (dtos.UserResponse, error) {
-	var pgId pgtype.UUID
-	err := pgId.Scan(id)
-	if err != nil {
-		return dtos.UserResponse{}, apperr.NewBadRequest("Invalid user ID format.")
-	}
-
-	user, err := s.repo.GetUserById(ctx, pgId)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dtos.UserResponse{}, apperr.NewNotFound("User not found.")
-		}
-		return dtos.UserResponse{}, apperr.NewInternal(err, "Failed to retrieve user.")
-	}
-
-	return dtos.UserResponse{
-		ID:         user.ID,
-		FullName:   user.FullName.String,
-		Email:      user.Email,
-		IsVerified: user.IsVerified,
-		AvatarUrl:  user.AvatarUrl,
-	}, nil
 }

@@ -70,7 +70,8 @@ deleted_sessions AS (
 SELECT id FROM updated_user;
 
 -- name: VerifyUserEmailWithToken :one
--- Updates the user's status to verified after checking the token and expiry in a single query.
+-- Updates the user's status to verified and sets email tokens to NULL after checking the token and expiry.
+
 UPDATE users
 SET 
     "isVerified" = true,
@@ -81,7 +82,7 @@ WHERE "verifyEmailToken" = $1 AND "verifyEmailTokenExpiry" > NOW()
 RETURNING id;
 
 -- name: GetSessionByToken :one
--- Retrieves a valid session by its hashed refresh token (must not be expired).
+-- Retrieves a valid session by its hashed refresh token.
 -- Joins the user table to get the latest user info for token generation.
 SELECT 
     s.id AS "sessionId",
@@ -157,3 +158,7 @@ WHERE "refreshToken" = $1;
 
 -- name: GetUserById :one
 SELECT "id", "fullName", "email", "avatarUrl", "isVerified", "createdAt", "updatedAt" FROM users WHERE id = $1 LIMIT 1;
+
+-- name: GetUserOAuthConnectionByUserId :one
+SELECT * FROM "userOauthConnections"
+WHERE "userId" = $1 AND "provider" = $2 LIMIT 1;

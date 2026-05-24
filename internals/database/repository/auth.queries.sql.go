@@ -318,6 +318,34 @@ func (q *Queries) GetUserOAuthConnection(ctx context.Context, arg GetUserOAuthCo
 	return i, err
 }
 
+const getUserOAuthConnectionByUserId = `-- name: GetUserOAuthConnectionByUserId :one
+SELECT id, "userId", provider, "providerUserId", "providerUsername", "providerAccessToken", "providerRefreshToken", "providerAccessTokenExpiresAt", "createdAt", "updatedAt" FROM "userOauthConnections"
+WHERE "userId" = $1 AND "provider" = $2 LIMIT 1
+`
+
+type GetUserOAuthConnectionByUserIdParams struct {
+	UserId   pgtype.UUID `json:"userId"`
+	Provider string      `json:"provider"`
+}
+
+func (q *Queries) GetUserOAuthConnectionByUserId(ctx context.Context, arg GetUserOAuthConnectionByUserIdParams) (UserOauthConnection, error) {
+	row := q.db.QueryRow(ctx, getUserOAuthConnectionByUserId, arg.UserId, arg.Provider)
+	var i UserOauthConnection
+	err := row.Scan(
+		&i.ID,
+		&i.UserId,
+		&i.Provider,
+		&i.ProviderUserId,
+		&i.ProviderUsername,
+		&i.ProviderAccessToken,
+		&i.ProviderRefreshToken,
+		&i.ProviderAccessTokenExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const registerUserInDB = `-- name: RegisterUserInDB :one
 INSERT INTO users (
     "fullName", 

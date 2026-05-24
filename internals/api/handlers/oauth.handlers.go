@@ -7,6 +7,7 @@ import (
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
 )
 
@@ -74,8 +75,18 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 	userAgent := r.UserAgent()
 	clientIp := r.RemoteAddr
 	
+	// Check if user is already logged in
+	var currentUserId string
+	sessionCookie, errCookie := r.Cookie("session")
+	if errCookie == nil {
+		claims, errClaims := jwt.ValidateSessionToken(sessionCookie.Value, h.service.Envs)
+		if errClaims == nil {
+			currentUserId = claims.UserID
+		}
+	}
+
 	// Delegate the core authentication logic (token exchange, user creation, session generation) to the service layer.
-	sessionToken, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp)
+	sessionToken, userId, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp, currentUserId)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
@@ -84,7 +95,7 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 	// Set the newly generated session token as an HTTP-only cookie.
 	// This cookie will be used to authenticate subsequent requests.
 	http.SetCookie(w, &http.Cookie{
-		Name:     "sessionToken",
+		Name:     "session",
 		Value:    sessionToken,
 		Expires:  time.Now().Add(7 * 24 * time.Hour), 
 		HttpOnly: true,
@@ -93,5 +104,32 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 		Path:     "/",
 	})
 
-	http.Redirect(w, r, h.service.Envs.FrontendBaseUrl + "/dashboard", http.StatusSeeOther)
+	// Redirect to the user's dashboard based on their user ID
+	http.Redirect(w, r, h.service.Envs.FrontendBaseUrl + "/u/" + userId, http.StatusSeeOther)
+}
+
+// HandleGetGithubRepos fetches and returns the user's connected GitHub repositories.
+func (h *OAuthHandler) HandleGetGithubRepos(w http.ResponseWriter, r *http.Request) {
+	// Extract user ID from session
+	var currentUserId string
+	sessionCookie, errCookie := r.Cookie("session")
+	if errCookie != nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+	
+	claims, errClaims := jwt.ValidateSessionToken(sessionCookie.Value, h.service.Envs)
+	if errClaims != nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+	currentUserId = claims.UserID
+
+	repos, err := h.service.FetchGithubRepos(r.Context(), currentUserId)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Successfully fetched github repositories", http.StatusOK, repos)
 }

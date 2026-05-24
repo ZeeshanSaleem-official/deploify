@@ -11,7 +11,7 @@ func NewGithubOAuth(e *env.Config) *oauth2.Config {
 		ClientID:     e.GithubClientID,
 		ClientSecret: e.GithubClientSecret,
 		RedirectURL:  e.GithubOAuthRedirect,
-		Scopes:       []string{"read:user", "user:email"},
+		Scopes:       []string{"read:user", "user:email", "repo"},
 		Endpoint:     github.Endpoint,
 	}
 }
