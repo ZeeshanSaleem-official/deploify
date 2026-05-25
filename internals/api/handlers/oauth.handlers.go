@@ -86,7 +86,7 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 	}
 
 	// Delegate the core authentication logic (token exchange, user creation, session generation) to the service layer.
-	sessionToken, userId, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp, currentUserId)
+	sessionToken, err := h.service.ContinueWithGithub(r.Context(), code, userAgent, clientIp, currentUserId)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
@@ -105,7 +105,7 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 	})
 
 	// Redirect to the user's dashboard based on their user ID
-	http.Redirect(w, r, h.service.Envs.FrontendBaseUrl + "/u/" + userId, http.StatusSeeOther)
+	http.Redirect(w, r, h.service.Envs.FrontendBaseUrl + "/dashboard", http.StatusSeeOther)
 }
 
 // HandleGetGithubRepos fetches and returns the user's connected GitHub repositories.

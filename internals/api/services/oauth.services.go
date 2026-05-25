@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/netip"
 	"strings"
 
+	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/utils"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
@@ -46,25 +46,16 @@ func (s *OAuthService) GetGithubAuthURL(state string) string {
 	return s.githubOauthConfig.AuthCodeURL(state)
 }
 
-// GithubUser represents the relevant user information retrieved from GitHub's API.
-type GithubUser struct {
-	Login     string `json:"login"`
-	ID        int64  `json:"id"`
-	AvatarURL string `json:"avatar_url"`
-	Name      string `json:"name"`
-	Email     string `json:"email"`
-}
-
 // fetchGithubUser retrieves the user's profile and primary email from GitHub
 // using the provided OAuth2 access token.
-func (s *OAuthService) fetchGithubUser(ctx context.Context, accessToken string) (*GithubUser, error) {
+func (s *OAuthService) fetchGithubUser(ctx context.Context, accessToken string) (*dtos.GithubUser, error) {
 	// Create a new HTTP GET request to fetch the user's profile from GitHub's API.
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user", nil)
 	if err != nil {
 		return nil, err
 	}
 	// Attach the OAuth2 access token as a Bearer token in the Authorization header.
-	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Authorization", "Bearer " + accessToken)
 
 	// Execute the HTTP request.
 	resp, err := http.DefaultClient.Do(req)
@@ -77,15 +68,10 @@ func (s *OAuthService) fetchGithubUser(ctx context.Context, accessToken string) 
 		return nil, fmt.Errorf("github api returned status %d", resp.StatusCode)
 	}
 
-	// Read the response body containing the user's JSON data.
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the JSON data into the GithubUser struct.
-	var user GithubUser
-	if err := json.Unmarshal(body, &user); err != nil {
+	// Parse the JSON data directly from the response body stream into the GithubUser struct.
+	// This is more memory-efficient than reading the entire body into a byte slice first.
+	var user dtos.GithubUser
+	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
 		return nil, err
 	}
 
@@ -103,14 +89,14 @@ func (s *OAuthService) fetchGithubUser(ctx context.Context, accessToken string) 
 					Primary  bool   `json:"primary"`
 					Verified bool   `json:"verified"`
 				}
-				bodyEmail, _ := io.ReadAll(respEmail.Body)
-				json.Unmarshal(bodyEmail, &emails)
-				// Iterate through the fetched emails and find the one that is both primary and verified.
-				for _, e := range emails {
-					if e.Primary && e.Verified {
-						// Assign the primary, verified email to our user object.
-						user.Email = e.Email
-						break
+				if err := json.NewDecoder(respEmail.Body).Decode(&emails); err == nil {
+					// Iterate through the fetched emails and find the one that is both primary and verified.
+					for _, e := range emails {
+						if e.Primary && e.Verified {
+							// Assign the primary, verified email to our user object.
+							user.Email = e.Email
+							break
+						}
 					}
 				}
 			}
@@ -128,18 +114,17 @@ func (s *OAuthService) fetchGithubUser(ctx context.Context, accessToken string) 
 // It exchanges the authorization code for an access token, fetches the user's profile,
 // registers a new user or links to an existing one, stores OAuth credentials,
 // and creates a new user session. Returns the generated session token and user ID.
-func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, userAgent string, clientIp string, currentUserId string) (string, string, error) {
+func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, userAgent string, clientIp string, currentUserId string) (string, error) {
 	// Exchange the authorization code received from the callback for an OAuth2 access token.
 	token, err := s.githubOauthConfig.Exchange(ctx, code)
-	fmt.Println(token)
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to exchange token")
+		return "", apperr.NewInternal(err, "Failed to exchange token")
 	}
 
 	// Fetch the user's profile and email from GitHub using the obtained access token.
 	githubUser, err := s.fetchGithubUser(ctx, token.AccessToken)
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to fetch user data")
+		return "", apperr.NewInternal(err, "Failed to fetch user data")
 	}
 
 	// Normalize the email address to ensure consistent lookups in the database.
@@ -150,7 +135,7 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 	if currentUserId != "" {
 		err := userID.Scan(currentUserId)
 		if err != nil {
-			return "", "", apperr.NewBadRequest("Invalid user ID format.")
+			return "", apperr.NewBadRequest("Invalid user ID format.")
 		}
 	} else {
 		// Check if a user with this email already exists in our database.
@@ -165,7 +150,7 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 				IsVerified: true,
 			})
 			if err != nil {
-				return "", "", apperr.NewInternal(err, "Failed to create user")
+				return "", apperr.NewInternal(err, "Failed to create user")
 			}
 			// Capture the newly generated user ID.
 			userID = newUser.ID
@@ -201,14 +186,15 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 			ProviderAccessTokenExpiresAt: expiresAt,
 		})
 		if err != nil {
-			return "", "", apperr.NewInternal(err, "Failed to link oauth connection")
+			return "", apperr.NewInternal(err, "Failed to link oauth connection")
 		}
 	} else {
+		// If the OAuth connection already exists, check if it belongs to the current user.
 		if currentUserId != "" {
 			connUserIdBytes, _ := oauthConn.UserId.Value()
 			userIdBytes, _ := userID.Value()
 			if connUserIdBytes != userIdBytes {
-				return "", "", apperr.NewBadRequest("This GitHub account is already linked to another user.")
+				return "", apperr.NewBadRequest("This GitHub account is already linked to another user.")
 			}
 		}
 
@@ -221,13 +207,13 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 			ProviderAccessTokenExpiresAt: expiresAt,
 		})
 		if err != nil {
-			return "", "", apperr.NewInternal(err, "Failed to update oauth connection")
+			return "", apperr.NewInternal(err, "Failed to update oauth connection")
 		}
 	}
 
 	refreshToken, err := jwt.GenerateRefreshToken(userID, s.Envs)
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to generate refresh token")
+		return "", apperr.NewInternal(err, "Failed to generate refresh token")
 	}
 	sessionExpiry := utils.GenerateExpiryTime(7 * 24 * 60) 
 
@@ -240,29 +226,23 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 
 	_, err = s.repo.CreateUserSession(ctx, repository.CreateUserSessionParams{
 		UserId:       userID,
-		RefreshToken: refreshToken,
+		RefreshToken: utils.HashToken(refreshToken),
 		UserAgent:    pgtype.Text{String: userAgent, Valid: userAgent != ""},
 		ClientIp:     cIP,
 		ExpiresAt:    pgtype.Timestamptz{Time: sessionExpiry, Valid: true},
 	})
 
 	if err != nil {
-		return "", "", apperr.NewInternal(err, "Failed to create session")
+		return "", apperr.NewInternal(err, "Failed to create session")
 	}
 
 	sessionToken, err := jwt.GenerateSession(userID, email, token.AccessToken, refreshToken, s.Envs)
 	if err != nil {
 		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", userID, err)
-		return "", "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
+		return "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
 	}
 
-	// Format UUID string for return
-	var userIdStr string
-	if b, err := userID.Value(); err == nil {
-		userIdStr = b.(string)
-	}
-
-	return sessionToken, userIdStr, nil
+	return sessionToken, nil
 }
 
 // FetchGithubRepos retrieves the list of GitHub repositories for the connected user.
@@ -297,13 +277,8 @@ func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId strin
 		return nil, fmt.Errorf("github api returned status %d", resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, apperr.NewInternal(err, "Failed to read response body")
-	}
-
 	var repos []map[string]interface{}
-	if err := json.Unmarshal(body, &repos); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&repos); err != nil {
 		return nil, apperr.NewInternal(err, "Failed to parse repositories")
 	}
 
