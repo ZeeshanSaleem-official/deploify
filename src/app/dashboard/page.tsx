@@ -3,8 +3,8 @@ import DeployInput from "@/components/DeployInput";
 import RepositoryBrowser from "@/components/RepositoryBrowser";
 import { FaGithub } from "react-icons/fa";
 import { FiActivity, FiMoreHorizontal, FiGitBranch } from "react-icons/fi";
-import { cookies } from "next/headers";
 import Link from "next/link";
+import { getDashboardData } from "@/actions/get_dashboard_data";
 
 function formatTimeAgo(dateString: string) {
    if (!dateString) return '';
@@ -23,43 +23,16 @@ function formatTimeAgo(dateString: string) {
    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-async function getDashboardData() {
-   const cookieStore = await cookies();
-   const token = cookieStore.get("session")?.value;
-
-   if (!token) return null;
-
-   try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/users/me/dashboard`, {
-         headers: {
-            "Content-Type": "application/json",
-            "Cookie": `session=${token}`
-         },
-         cache: "no-store"
-      });
-
-      if (!res.ok) return null;
-      const json = await res.json();
-      return json.data; // { user: {email, fullName, avatarUrl}, connections: [], projects: [] }
-   } catch {
-      return null;
-   }
-}
 
 export default async function Dashboard() {
    const data = await getDashboardData();
 
-   if (!data) return (
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white p-10">
-         <h1 className="text-2xl font-bold">Failed to load dashboard data. Please log in again.</h1>
-      </div>
-   );
+   if (!data) return null; // handled by layout usually, but good practice to check
 
    const { user, connections, projects } = data;
 
    return (
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">
-         <DashbaordHeader user={user} />
 
          {/* ---- Main content ---- */}
          <main className="text-white px-6">

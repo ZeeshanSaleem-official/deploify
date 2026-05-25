@@ -1,10 +1,7 @@
-import DashbaordHeader from "@/components/DashbaordHeader";
-
-export default function ProjectsPage() {
+export default function SupportPage() {
     return (
         <div className="flex-1 flex flex-col min-h-screen">
-            <DashbaordHeader />
-            <h1>Projects Page</h1>
+            <h1>Support Page</h1>
         </div>
     );
 }

@@ -65,91 +65,87 @@ export default async function DeploymentsPage() {
     const deployments = response.data || [];
 
     return (
-        <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
-            <DashbaordHeader />
-
-            <main className="px-6 py-8 max-w-7xl mx-auto w-full">
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight mb-2">Deployments</h1>
-                        <p className="text-white/50">View all your recent deployments across projects.</p>
-                    </div>
+        <main className="px-6 py-8 max-w-7xl mx-auto w-full">
+            <div className="flex items-center justify-between mb-8">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight mb-2">Deployments</h1>
+                    <p className="text-white/50">View all your recent deployments across projects.</p>
                 </div>
+            </div>
 
-                {deployments.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 px-4 border border-white/5 rounded-2xl bg-white/2">
-                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-6">
-                            <FiActivity className="text-2xl text-white/40" />
-                        </div>
-                        <h2 className="text-xl font-bold mb-2">No deployments yet</h2>
-                        <p className="text-white/50 mb-8 max-w-sm text-center">
-                            You haven&apos;t triggered any deployments yet. Go to your projects to start one.
-                        </p>
-                        <Link
-                            href="/dashboard/projects"
-                            className="px-6 py-3 font-semibold bg-white/10 text-white rounded-lg transition-all hover:bg-white/20 flex items-center gap-2"
-                        >
-                            View Projects
-                        </Link>
+            {deployments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 px-4 border border-white/5 rounded-2xl bg-white/2">
+                    <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-6">
+                        <FiActivity className="text-2xl text-white/40" />
                     </div>
-                ) : (
-                    <div className="space-y-4">
-                        {deployments.map((deployment: { id: string, serviceName?: string, projectName?: string, branch: string, status: string, createdAt: string, deploymentNumber: number, deploymentUrl?: string }) => (
-                            <div key={deployment.id} className="group flex items-center p-5 border border-white/10 rounded-xl bg-[#050505] hover:bg-[#0a0a0a] hover:border-white/20 transition-all duration-300">
+                    <h2 className="text-xl font-bold mb-2">No deployments yet</h2>
+                    <p className="text-white/50 mb-8 max-w-sm text-center">
+                        You haven&apos;t triggered any deployments yet. Go to your projects to start one.
+                    </p>
+                    <Link
+                        href="/dashboard/projects"
+                        className="px-6 py-3 font-semibold bg-white/10 text-white rounded-lg transition-all hover:bg-white/20 flex items-center gap-2"
+                    >
+                        View Projects
+                    </Link>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {deployments.map((deployment: { id: string, serviceName?: string, projectName?: string, branch: string, status: string, createdAt: string, deploymentNumber: number, deploymentUrl?: string }) => (
+                        <div key={deployment.id} className="group flex items-center p-5 border border-white/10 rounded-xl bg-[#050505] hover:bg-[#0a0a0a] hover:border-white/20 transition-all duration-300">
+                            <Link
+                                href={`/dashboard/deployments/${deployment.id}`}
+                                className="flex items-center flex-1"
+                            >
+                                <div className="mr-5">
+                                    <StatusIcon status={deployment.status} />
+                                </div>
+
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-1">
+                                        <h3 className="font-bold text-white group-hover:text-blue-400 transition-colors">
+                                            {deployment.projectName || "Unknown"} / {deployment.serviceName || "Unknown"}
+                                        </h3>
+                                        <StatusBadge status={deployment.status} />
+                                    </div>
+
+                                    <div className="flex items-center text-xs text-white/40 gap-4">
+                                        <div className="flex items-center gap-1.5">
+                                            <FiBox /> Deployment #{deployment.deploymentNumber}
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <FiGitBranch /> {deployment.branch}
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <FiClock /> {new Date(deployment.createdAt).toLocaleString()}
+                                        </div>
+                                    </div>
+                                </div>
+                            </Link>
+
+                            <div className="flex items-center gap-4 pl-4 border-l border-white/10 ml-4">
+                                {deployment.status === "finished" && deployment.deploymentUrl && (
+                                    <a
+                                        href={deployment.deploymentUrl.startsWith('http') ? deployment.deploymentUrl : `https://${deployment.deploymentUrl}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="px-4 py-2 text-xs font-semibold bg-white text-black rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <FiExternalLink /> Visit App
+                                    </a>
+                                )}
                                 <Link
                                     href={`/dashboard/deployments/${deployment.id}`}
-                                    className="flex items-center flex-1"
+                                    className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
                                 >
-                                    <div className="mr-5">
-                                        <StatusIcon status={deployment.status} />
-                                    </div>
-                                    
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-3 mb-1">
-                                            <h3 className="font-bold text-white group-hover:text-blue-400 transition-colors">
-                                                {deployment.projectName || "Unknown"} / {deployment.serviceName || "Unknown"}
-                                            </h3>
-                                            <StatusBadge status={deployment.status} />
-                                        </div>
-                                        
-                                        <div className="flex items-center text-xs text-white/40 gap-4">
-                                            <div className="flex items-center gap-1.5">
-                                                <FiBox /> Deployment #{deployment.deploymentNumber}
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <FiGitBranch /> {deployment.branch}
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <FiClock /> {new Date(deployment.createdAt).toLocaleString()}
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <FiArrowRight className="text-white/60" />
                                 </Link>
-
-                                <div className="flex items-center gap-4 pl-4 border-l border-white/10 ml-4">
-                                    {deployment.status === "finished" && deployment.deploymentUrl && (
-                                        <a 
-                                            href={deployment.deploymentUrl.startsWith('http') ? deployment.deploymentUrl : `https://${deployment.deploymentUrl}`} 
-                                            target="_blank" 
-                                            rel="noopener noreferrer"
-                                            className="px-4 py-2 text-xs font-semibold bg-white text-black rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            <FiExternalLink /> Visit App
-                                        </a>
-                                    )}
-                                    <Link 
-                                        href={`/dashboard/deployments/${deployment.id}`}
-                                        className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
-                                    >
-                                        <FiArrowRight className="text-white/60" />
-                                    </Link>
-                                </div>
                             </div>
-                        ))}
-                    </div>
-                )}
-            </main>
-        </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </main>
     );
 }

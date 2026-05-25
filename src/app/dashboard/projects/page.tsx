@@ -1,4 +1,3 @@
-import DashbaordHeader from "@/components/DashbaordHeader";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { FiFolder, FiGithub, FiGitBranch, FiClock, FiPlus } from "react-icons/fi";
@@ -32,8 +31,6 @@ export default async function ProjectsPage() {
 
     return (
         <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
-            <DashbaordHeader />
-
             <main className="px-6 py-8 max-w-7xl mx-auto w-full">
                 <div className="flex items-center justify-between mb-8">
                     <div>
