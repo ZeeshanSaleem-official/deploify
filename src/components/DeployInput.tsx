@@ -14,7 +14,7 @@ export default function DeployInput() {
    };
 
    return (
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 max-w-4xl mx-auto">
          <div className="relative w-full">
             <FiPlus className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-lg" />
             <input

@@ -1,7 +1,8 @@
 import DashbaordHeader from "@/components/DashbaordHeader";
 import DeployInput from "@/components/DeployInput";
+import RepositoryBrowser from "@/components/RepositoryBrowser";
 import { FaGithub } from "react-icons/fa";
-import { FiChevronDown, FiSearch, FiActivity, FiMoreHorizontal, FiGitBranch } from "react-icons/fi";
+import { FiActivity, FiMoreHorizontal, FiGitBranch } from "react-icons/fi";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
@@ -56,9 +57,6 @@ export default async function Dashboard() {
 
    const { user, connections, projects } = data;
 
-   // Check if we have a GitHub connection
-   const githubConnection = connections.find((c: { provider: string, providerUsername: string }) => c.provider === 'github');
-
    return (
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">
          <DashbaordHeader user={user} />
@@ -73,49 +71,16 @@ export default async function Dashboard() {
                <DeployInput />
             </div>
 
-            <div className="flex flex-col xl:flex-row gap-8">
-               <div className="flex-1 xl:w-3/5">
-                  <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/50">CREATE NEW PROJECT</h2>
+            <div className="grid grid-cols-5 flex-1 gap-5">
+               <div className="col-span-2 flex-1">
+                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/80">CREATE NEW PROJECT</h2>
 
-                  {githubConnection ? (
-                     <>
-                        <div className="flex flex-col md:flex-row gap-4 mb-6">
-                           <button className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0a0a0a] border border-white/10 rounded-lg w-full md:w-64 hover:bg-[#111111] transition-colors">
-                              <div className="flex items-center gap-2">
-                                 <FaGithub className="text-lg" />
-                                 <span className="text-sm font-medium">{githubConnection.providerUsername}</span>
-                              </div>
-                              <FiChevronDown className="text-white/50" />
-                           </button>
-
-                           <div className="relative flex-1">
-                              <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-                              <input
-                                 type="text"
-                                 placeholder="Search..."
-                                 className="w-full pl-10 pr-4 py-2.5 bg-[#0a0a0a] border border-white/10 rounded-lg text-sm outline-none focus:border-white/30 transition-colors placeholder:text-white/30"
-                              />
-                           </div>
-                        </div>
-
-                        <div className="border border-white/10 rounded-xl overflow-hidden bg-[#050505] p-8 text-center text-white/40">
-                           Repositories fetching logic goes here...
-                        </div>
-                     </>
-                  ) : (
-                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a] flex flex-col items-center justify-center space-y-4">
-                        <FaGithub className="text-4xl text-white/20" />
-                        <p>Please connect your GitHub account to view repositories.</p>
-                        <Link href="/api/v1/oauth/github" prefetch={false} className="px-6 py-2.5 font-semibold bg-white text-black rounded-lg transition-all hover:bg-gray-200">
-                           Connect GitHub
-                        </Link>
-                     </div>
-                  )}
+                  <RepositoryBrowser connections={connections} />
 
                   <div className="my-10 h-px border-t border-white/10" />
 
                   <div className="mb-10">
-                     <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/50">GET STARTED WITH OUR BOILERPLATES</h2>
+                     <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/80">GET STARTED WITH OUR BOILERPLATES</h2>
                      <div className="flex flex-col space-y-3">
                         {/* Next.js Boilerplate */}
                         <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
@@ -155,11 +120,11 @@ export default async function Dashboard() {
                </div>
 
                {/* Right side: Projects */}
-               <div className="flex-1 xl:w-2/5 mt-10 xl:mt-0">
-                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/50">RECENT PROJECTS</h2>
+               <div className="col-span-3 flex-1 mt-10 xl:mt-0">
+                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/80">RECENT PROJECTS</h2>
 
                   {projects.length === 0 ? (
-                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
+                     <div className="text-white/40 py-8 px-4 min-h-72 flex flex-col justify-center items-center text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
                         You haven&apos;t deployed any projects yet.
                      </div>
                   ) : (
@@ -205,7 +170,9 @@ export default async function Dashboard() {
                   )}
                </div>
             </div>
+
          </main>
+
       </div>
    );
 }
