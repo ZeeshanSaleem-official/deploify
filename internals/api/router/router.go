@@ -9,6 +9,7 @@ import (
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/ixismail/backend-deploify/internals/database/repository"
+	"github.com/ixismail/backend-deploify/internals/deployer"
 	"github.com/ixismail/backend-deploify/internals/worker"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -38,14 +39,20 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	userService := services.NewUserService(repo)
 	userHandler := handlers.NewUserHandler(userService)
 
+	// Deployment Engine (shared, thread-safe)
+	engine := deployer.NewEngine(repo)
+
+	projectService := services.NewProjectService(repo, engine, envs)
+	projectHandler := handlers.NewProjectHandler(projectService)
+
 	r.Route("/api/v1", func(r chi.Router) {
 
 		r.Mount("/auth", AuthRoutes(authHandler, envs))
 		r.Mount("/oauth", OauthRoutes(oauthHandler))
 		r.Mount("/users", UserRoutes(userHandler, envs))
+		r.Mount("/projects", ProjectRoutes(projectHandler, envs))
+		r.Mount("/deployments", DeploymentRoutes(projectHandler, envs))
 	})
 
 	return r
 }
-
-

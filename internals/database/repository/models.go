@@ -5,10 +5,243 @@
 package repository
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"net/netip"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type DeploymentStatus string
+
+const (
+	DeploymentStatusQueued    DeploymentStatus = "queued"
+	DeploymentStatusCloning   DeploymentStatus = "cloning"
+	DeploymentStatusBuilding  DeploymentStatus = "building"
+	DeploymentStatusDeploying DeploymentStatus = "deploying"
+	DeploymentStatusReady     DeploymentStatus = "ready"
+	DeploymentStatusFailed    DeploymentStatus = "failed"
+	DeploymentStatusCancelled DeploymentStatus = "cancelled"
+)
+
+func (e *DeploymentStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DeploymentStatus(s)
+	case string:
+		*e = DeploymentStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DeploymentStatus: %T", src)
+	}
+	return nil
+}
+
+type NullDeploymentStatus struct {
+	DeploymentStatus DeploymentStatus `json:"deploymentStatus"`
+	Valid            bool             `json:"valid"` // Valid is true if DeploymentStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDeploymentStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.DeploymentStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DeploymentStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDeploymentStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DeploymentStatus), nil
+}
+
+type DomainVerificationStatus string
+
+const (
+	DomainVerificationStatusPending  DomainVerificationStatus = "pending"
+	DomainVerificationStatusVerified DomainVerificationStatus = "verified"
+	DomainVerificationStatusFailed   DomainVerificationStatus = "failed"
+)
+
+func (e *DomainVerificationStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DomainVerificationStatus(s)
+	case string:
+		*e = DomainVerificationStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DomainVerificationStatus: %T", src)
+	}
+	return nil
+}
+
+type NullDomainVerificationStatus struct {
+	DomainVerificationStatus DomainVerificationStatus `json:"domainVerificationStatus"`
+	Valid                    bool                     `json:"valid"` // Valid is true if DomainVerificationStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDomainVerificationStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.DomainVerificationStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DomainVerificationStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDomainVerificationStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DomainVerificationStatus), nil
+}
+
+type ServiceType string
+
+const (
+	ServiceTypeStaticSite ServiceType = "static_site"
+	ServiceTypeWebServer  ServiceType = "web_server"
+)
+
+func (e *ServiceType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ServiceType(s)
+	case string:
+		*e = ServiceType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ServiceType: %T", src)
+	}
+	return nil
+}
+
+type NullServiceType struct {
+	ServiceType ServiceType `json:"serviceType"`
+	Valid       bool        `json:"valid"` // Valid is true if ServiceType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullServiceType) Scan(value interface{}) error {
+	if value == nil {
+		ns.ServiceType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ServiceType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullServiceType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ServiceType), nil
+}
+
+type Deployment struct {
+	ID               pgtype.UUID        `json:"id"`
+	ServiceId        pgtype.UUID        `json:"serviceId"`
+	DeploymentNumber int32              `json:"deploymentNumber"`
+	CommitHash       pgtype.Text        `json:"commitHash"`
+	CommitMessage    pgtype.Text        `json:"commitMessage"`
+	Branch           string             `json:"branch"`
+	Status           DeploymentStatus   `json:"status"`
+	BuildCommand     pgtype.Text        `json:"buildCommand"`
+	InstallCommand   pgtype.Text        `json:"installCommand"`
+	StartCommand     pgtype.Text        `json:"startCommand"`
+	OutputDirectory  pgtype.Text        `json:"outputDirectory"`
+	BuildDurationMs  pgtype.Int4        `json:"buildDurationMs"`
+	DeployDurationMs pgtype.Int4        `json:"deployDurationMs"`
+	DeploymentUrl    pgtype.Text        `json:"deploymentUrl"`
+	BuildLogPath     pgtype.Text        `json:"buildLogPath"`
+	ErrorMessage     pgtype.Text        `json:"errorMessage"`
+	ErrorCode        pgtype.Text        `json:"errorCode"`
+	TriggeredBy      string             `json:"triggeredBy"`
+	CreatedAt        pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt        pgtype.Timestamptz `json:"updatedAt"`
+	StartedAt        pgtype.Timestamptz `json:"startedAt"`
+	FinishedAt       pgtype.Timestamptz `json:"finishedAt"`
+}
+
+type DeploymentLog struct {
+	ID           pgtype.UUID        `json:"id"`
+	DeploymentId pgtype.UUID        `json:"deploymentId"`
+	Timestamp    pgtype.Timestamptz `json:"timestamp"`
+	Level        string             `json:"level"`
+	Message      string             `json:"message"`
+	Source       string             `json:"source"`
+	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
+}
+
+type Project struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserId      pgtype.UUID        `json:"userId"`
+	Name        string             `json:"name"`
+	Slug        string             `json:"slug"`
+	GitRepoUrl  string             `json:"gitRepoUrl"`
+	GitBranch   string             `json:"gitBranch"`
+	GitProvider pgtype.Text        `json:"gitProvider"`
+	IsMonorepo  bool               `json:"isMonorepo"`
+	Description pgtype.Text        `json:"description"`
+	IsActive    bool               `json:"isActive"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
+}
+
+type ProjectDomain struct {
+	ID                 pgtype.UUID              `json:"id"`
+	ServiceId          pgtype.UUID              `json:"serviceId"`
+	Domain             string                   `json:"domain"`
+	IsWwwRedirect      bool                     `json:"isWwwRedirect"`
+	VerificationStatus DomainVerificationStatus `json:"verificationStatus"`
+	VerificationToken  pgtype.Text              `json:"verificationToken"`
+	VerifiedAt         pgtype.Timestamptz       `json:"verifiedAt"`
+	LastCheckedAt      pgtype.Timestamptz       `json:"lastCheckedAt"`
+	SslStatus          string                   `json:"sslStatus"`
+	SslExpiresAt       pgtype.Timestamptz       `json:"sslExpiresAt"`
+	CreatedAt          pgtype.Timestamptz       `json:"createdAt"`
+	UpdatedAt          pgtype.Timestamptz       `json:"updatedAt"`
+}
+
+type ProjectEnvVar struct {
+	ID             pgtype.UUID        `json:"id"`
+	ProjectId      pgtype.UUID        `json:"projectId"`
+	ServiceId      pgtype.UUID        `json:"serviceId"`
+	Key            string             `json:"key"`
+	EncryptedValue string             `json:"encryptedValue"`
+	IsSecret       bool               `json:"isSecret"`
+	Target         []string           `json:"target"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt      pgtype.Timestamptz `json:"updatedAt"`
+}
+
+type ProjectService struct {
+	ID                     pgtype.UUID        `json:"id"`
+	ProjectId              pgtype.UUID        `json:"projectId"`
+	Name                   string             `json:"name"`
+	Slug                   string             `json:"slug"`
+	RootDirectory          string             `json:"rootDirectory"`
+	ServiceType            ServiceType        `json:"serviceType"`
+	InstallCommand         pgtype.Text        `json:"installCommand"`
+	BuildCommand           pgtype.Text        `json:"buildCommand"`
+	StartCommand           pgtype.Text        `json:"startCommand"`
+	OutputDirectory        pgtype.Text        `json:"outputDirectory"`
+	Port                   pgtype.Int4        `json:"port"`
+	Framework              pgtype.Text        `json:"framework"`
+	Runtime                string             `json:"runtime"`
+	RuntimeVersion         pgtype.Text        `json:"runtimeVersion"`
+	ProductionDeploymentId pgtype.UUID        `json:"productionDeploymentId"`
+	DefaultSubdomain       string             `json:"defaultSubdomain"`
+	IsActive               bool               `json:"isActive"`
+	CreatedAt              pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt              pgtype.Timestamptz `json:"updatedAt"`
+}
 
 type User struct {
 	ID                     pgtype.UUID        `json:"id"`

@@ -222,7 +222,7 @@ type GetSessionByTokenRow struct {
 	Email     string             `json:"email"`
 }
 
-// Retrieves a valid session by its hashed refresh token (must not be expired).
+// Retrieves a valid session by its hashed refresh token.
 // Joins the user table to get the latest user info for token generation.
 func (q *Queries) GetSessionByToken(ctx context.Context, refreshtoken string) (GetSessionByTokenRow, error) {
 	row := q.db.QueryRow(ctx, getSessionByToken, refreshtoken)
@@ -586,6 +586,7 @@ func (q *Queries) UpdateUserOAuthConnection(ctx context.Context, arg UpdateUserO
 }
 
 const verifyUserEmailWithToken = `-- name: VerifyUserEmailWithToken :one
+
 UPDATE users
 SET 
     "isVerified" = true,
@@ -596,7 +597,7 @@ WHERE "verifyEmailToken" = $1 AND "verifyEmailTokenExpiry" > NOW()
 RETURNING id
 `
 
-// Updates the user's status to verified after checking the token and expiry in a single query.
+// Updates the user's status to verified and sets email tokens to NULL after checking the token and expiry.
 func (q *Queries) VerifyUserEmailWithToken(ctx context.Context, verifyemailtoken pgtype.Text) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, verifyUserEmailWithToken, verifyemailtoken)
 	var id pgtype.UUID

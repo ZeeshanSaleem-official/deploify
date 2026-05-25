@@ -1,0 +1,106 @@
+package dtos
+
+import "github.com/ixismail/backend-deploify/internals/analyzer"
+
+// ── Analyze Request (Step 1: User enters URL) ──
+
+type AnalyzeRepoRequest struct {
+	GitRepoUrl string `json:"gitRepoUrl" validate:"required,url"`
+}
+
+type AnalyzeRepoResponse struct {
+	RepoName   string                     `json:"repoName"`
+	GitBranch  string                     `json:"gitBranch"`
+	IsMonorepo bool                       `json:"isMonorepo"`
+	Services   []analyzer.DetectedService `json:"services"`
+	CloneDir   string                     `json:"cloneDir"` // Temporary, used internally
+}
+
+// ── Create Project (Step 2: User reviews & clicks Deploy) ──
+
+type CreateProjectRequest struct {
+	Name        string                   `json:"name"        validate:"required,min=1,max=255"`
+	GitRepoUrl  string                   `json:"gitRepoUrl"  validate:"required,url"`
+	GitBranch   string                   `json:"gitBranch"   validate:"required"`
+	GitProvider string                   `json:"gitProvider"`
+	Description string                   `json:"description"`
+	IsMonorepo  bool                     `json:"isMonorepo"`
+	Services    []CreateServiceRequest   `json:"services"    validate:"required,min=1,dive"`
+	EnvVars     []CreateEnvVarRequest    `json:"envVars"`
+	CloneDir    string                   `json:"cloneDir"    validate:"required"` // From analyze step
+}
+
+type CreateServiceRequest struct {
+	Name            string `json:"name"            validate:"required,min=1,max=255"`
+	RootDirectory   string `json:"rootDirectory"   validate:"required"`
+	ServiceType     string `json:"serviceType"     validate:"required,oneof=static_site web_server"`
+	Framework       string `json:"framework"`
+	Runtime         string `json:"runtime"         validate:"required,oneof=node go python docker"`
+	RuntimeVersion  string `json:"runtimeVersion"`
+	InstallCommand  string `json:"installCommand"`
+	BuildCommand    string `json:"buildCommand"`
+	StartCommand    string `json:"startCommand"`
+	OutputDirectory string `json:"outputDirectory"`
+	Port            int    `json:"port"            validate:"omitempty,min=1,max=65535"`
+}
+
+type CreateEnvVarRequest struct {
+	Key       string   `json:"key"       validate:"required,min=1,max=255"`
+	Value     string   `json:"value"     validate:"required"`
+	IsSecret  bool     `json:"isSecret"`
+	ServiceId string   `json:"serviceId"` // Empty = project-wide
+	Target    []string `json:"target"`    // ["production", "preview", "development"]
+}
+
+// ── Response DTOs ──
+
+type ProjectResponse struct {
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Slug        string            `json:"slug"`
+	GitRepoUrl  string            `json:"gitRepoUrl"`
+	GitBranch   string            `json:"gitBranch"`
+	GitProvider string            `json:"gitProvider"`
+	IsMonorepo  bool              `json:"isMonorepo"`
+	Description string            `json:"description"`
+	Services    []ServiceResponse `json:"services"`
+	CreatedAt   string            `json:"createdAt"`
+}
+
+type ServiceResponse struct {
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Slug            string `json:"slug"`
+	RootDirectory   string `json:"rootDirectory"`
+	ServiceType     string `json:"serviceType"`
+	Framework       string `json:"framework"`
+	Runtime         string `json:"runtime"`
+	RuntimeVersion  string `json:"runtimeVersion"`
+	InstallCommand  string `json:"installCommand"`
+	BuildCommand    string `json:"buildCommand"`
+	StartCommand    string `json:"startCommand"`
+	OutputDirectory string `json:"outputDirectory"`
+	Port            int    `json:"port"`
+	DefaultSubdomain string `json:"defaultSubdomain"`
+	DeploymentID    string `json:"deploymentId,omitempty"`
+}
+
+type DeploymentResponse struct {
+	ID               string `json:"id"`
+	ServiceID        string `json:"serviceId"`
+	ServiceName      string `json:"serviceName,omitempty"`
+	ProjectName      string `json:"projectName,omitempty"`
+	DeploymentNumber int    `json:"deploymentNumber"`
+	Status           string `json:"status"`
+	CommitHash       string `json:"commitHash"`
+	CommitMessage    string `json:"commitMessage"`
+	Branch           string `json:"branch"`
+	TriggeredBy      string `json:"triggeredBy"`
+	BuildDurationMs  int    `json:"buildDurationMs"`
+	DeployDurationMs int    `json:"deployDurationMs"`
+	ErrorMessage     string `json:"errorMessage,omitempty"`
+	DeploymentUrl    string `json:"deploymentUrl,omitempty"`
+	CreatedAt        string `json:"createdAt"`
+	StartedAt        string `json:"startedAt,omitempty"`
+	FinishedAt       string `json:"finishedAt,omitempty"`
+}

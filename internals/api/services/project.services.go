@@ -1,0 +1,420 @@
+package services
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/ixismail/backend-deploify/internals/analyzer"
+	"github.com/ixismail/backend-deploify/internals/api/dtos"
+	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/config/env"
+	"github.com/ixismail/backend-deploify/internals/database/repository"
+	"github.com/ixismail/backend-deploify/internals/deployer"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// ProjectService handles business logic for projects, services, and deployments.
+type ProjectService struct {
+	repo     *repository.Queries
+	analyzer *analyzer.Analyzer
+	engine   *deployer.Engine
+	envs     *env.Config
+}
+
+// NewProjectService creates a new ProjectService.
+func NewProjectService(repo *repository.Queries, engine *deployer.Engine, envs *env.Config) *ProjectService {
+	return &ProjectService{
+		repo:     repo,
+		analyzer: analyzer.NewAnalyzer(""),
+		engine:   engine,
+		envs:     envs,
+	}
+}
+
+// AnalyzeRepo clones and analyzes a git repository to detect its structure.
+func (s *ProjectService) AnalyzeRepo(ctx context.Context, req dtos.AnalyzeRepoRequest) (*dtos.AnalyzeRepoResponse, error) {
+	// Sanitize URL
+	req.GitRepoUrl = strings.TrimSpace(req.GitRepoUrl)
+
+	// Analyze the repository
+	result, cloneDir, err := s.analyzer.Analyze(req.GitRepoUrl)
+	if err != nil {
+		log.Printf("ERROR: Failed to analyze repo %s: %v", req.GitRepoUrl, err)
+		return nil, apperr.NewBadRequest("Failed to clone repository. Please check the URL and try again.")
+	}
+
+	return &dtos.AnalyzeRepoResponse{
+		RepoName:   result.RepoName,
+		GitBranch:  result.GitBranch,
+		IsMonorepo: result.IsMonorepo,
+		Services:   result.Services,
+		CloneDir:   cloneDir,
+	}, nil
+}
+
+// CreateProjectAndDeploy creates a project with its services, env vars, and triggers deployments.
+func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID string, req dtos.CreateProjectRequest) (*dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	// Generate a unique slug for the project
+	slug := generateSlug(req.Name)
+
+	// Create the project
+	project, err := s.repo.CreateProject(ctx, repository.CreateProjectParams{
+		UserId:      pgUserID,
+		Name:        req.Name,
+		Slug:        slug,
+		GitRepoUrl:  req.GitRepoUrl,
+		GitBranch:   req.GitBranch,
+		GitProvider: pgtype.Text{String: req.GitProvider, Valid: req.GitProvider != ""},
+		IsMonorepo:  req.IsMonorepo,
+		Description: pgtype.Text{String: req.Description, Valid: req.Description != ""},
+	})
+	if err != nil {
+		if strings.Contains(err.Error(), "23505") {
+			return nil, apperr.NewConflict("A project with this repository and branch already exists.")
+		}
+		log.Printf("ERROR: Failed to create project: %v", err)
+		return nil, apperr.NewInternal(err, "Failed to create project.")
+	}
+
+	// Create services and trigger deployments
+	var serviceResponses []dtos.ServiceResponse
+
+	for _, svcReq := range req.Services {
+		svcSlug := generateSlug(svcReq.Name)
+		subdomain := fmt.Sprintf("%s-%s", slug, svcSlug)
+		if len(req.Services) == 1 {
+			subdomain = slug // Simpler subdomain for single-service projects
+		}
+
+		// Determine port (default to 3000 if not specified)
+		port := svcReq.Port
+		if port == 0 {
+			port = 3000
+		}
+
+		// Create service type enum value
+		var serviceType repository.ServiceType
+		serviceType.Scan(svcReq.ServiceType)
+
+		svc, err := s.repo.CreateService(ctx, repository.CreateServiceParams{
+			ProjectId:        project.ID,
+			Name:             svcReq.Name,
+			Slug:             svcSlug,
+			RootDirectory:    svcReq.RootDirectory,
+			ServiceType:      serviceType,
+			InstallCommand:   pgtype.Text{String: svcReq.InstallCommand, Valid: svcReq.InstallCommand != ""},
+			BuildCommand:     pgtype.Text{String: svcReq.BuildCommand, Valid: svcReq.BuildCommand != ""},
+			StartCommand:     pgtype.Text{String: svcReq.StartCommand, Valid: svcReq.StartCommand != ""},
+			OutputDirectory:  pgtype.Text{String: svcReq.OutputDirectory, Valid: svcReq.OutputDirectory != ""},
+			Port:             pgtype.Int4{Int32: int32(port), Valid: true},
+			Framework:        pgtype.Text{String: svcReq.Framework, Valid: svcReq.Framework != ""},
+			Runtime:          svcReq.Runtime,
+			RuntimeVersion:   pgtype.Text{String: svcReq.RuntimeVersion, Valid: svcReq.RuntimeVersion != ""},
+			DefaultSubdomain: subdomain,
+		})
+		if err != nil {
+			log.Printf("ERROR: Failed to create service '%s': %v", svcReq.Name, err)
+			// Clean up the project if service creation fails
+			s.repo.DeleteProject(ctx, project.ID)
+			return nil, apperr.NewInternal(err, "Failed to create service.")
+		}
+
+		serviceResponses = append(serviceResponses, dtos.ServiceResponse{
+			ID:               svc.ID.String(),
+			Name:             svc.Name,
+			Slug:             svc.Slug,
+			RootDirectory:    svc.RootDirectory,
+			ServiceType:      string(svc.ServiceType),
+			Framework:        svc.Framework.String,
+			Runtime:          svc.Runtime,
+			RuntimeVersion:   svc.RuntimeVersion.String,
+			InstallCommand:   svc.InstallCommand.String,
+			BuildCommand:     svc.BuildCommand.String,
+			StartCommand:     svc.StartCommand.String,
+			OutputDirectory:  svc.OutputDirectory.String,
+			Port:             int(svc.Port.Int32),
+			DefaultSubdomain: svc.DefaultSubdomain,
+		})
+
+		// Get next deployment number
+		nextNum, err := s.repo.GetNextDeploymentNumber(ctx, svc.ID)
+		if err != nil {
+			nextNum = 1
+		}
+
+		// Create the deployment record
+		var deployStatus repository.DeploymentStatus
+		deployStatus.Scan("queued")
+
+		dep, err := s.repo.CreateDeployment(ctx, repository.CreateDeploymentParams{
+			ServiceId:        svc.ID,
+			DeploymentNumber: int32(nextNum),
+			Branch:           req.GitBranch,
+			Status:           deployStatus,
+			BuildCommand:     pgtype.Text{String: svcReq.BuildCommand, Valid: svcReq.BuildCommand != ""},
+			InstallCommand:   pgtype.Text{String: svcReq.InstallCommand, Valid: svcReq.InstallCommand != ""},
+			StartCommand:     pgtype.Text{String: svcReq.StartCommand, Valid: svcReq.StartCommand != ""},
+			OutputDirectory:  pgtype.Text{String: svcReq.OutputDirectory, Valid: svcReq.OutputDirectory != ""},
+			TriggeredBy:      "manual",
+		})
+		if err != nil {
+			log.Printf("ERROR: Failed to create deployment for service '%s': %v", svcReq.Name, err)
+			continue
+		}
+
+		// Build env vars map for this service
+		envVars := make(map[string]string)
+		for _, ev := range req.EnvVars {
+			// Include project-wide vars and service-specific vars
+			if ev.ServiceId == "" || ev.ServiceId == svc.ID.String() {
+				envVars[ev.Key] = ev.Value
+			}
+		}
+
+		// Trigger the deployment in the background (NON-BLOCKING)
+		s.engine.Deploy(deployer.DeployConfig{
+			DeploymentID:    dep.ID.String(),
+			ServiceID:       svc.ID.String(),
+			CloneDir:        req.CloneDir,
+			RootDirectory:   svcReq.RootDirectory,
+			ServiceType:     svcReq.ServiceType,
+			InstallCommand:  svcReq.InstallCommand,
+			BuildCommand:    svcReq.BuildCommand,
+			StartCommand:    svcReq.StartCommand,
+			OutputDirectory: svcReq.OutputDirectory,
+			Port:            port,
+			Runtime:         svcReq.Runtime,
+			EnvVars:         envVars,
+		})
+
+		// Update the service response with the deployment ID
+		serviceResponses[len(serviceResponses)-1].DeploymentID = dep.ID.String()
+	}
+
+	// Save env vars to DB
+	for _, ev := range req.EnvVars {
+		target := ev.Target
+		if len(target) == 0 {
+			target = []string{"production"}
+		}
+
+		var serviceID pgtype.UUID
+		if ev.ServiceId != "" {
+			serviceID.Scan(ev.ServiceId)
+		}
+
+		s.repo.CreateEnvVar(ctx, repository.CreateEnvVarParams{
+			ProjectId:      project.ID,
+			ServiceId:      serviceID,
+			Key:            ev.Key,
+			EncryptedValue: ev.Value, // TODO: Encrypt this at app layer
+			IsSecret:       ev.IsSecret,
+			Target:         target,
+		})
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          project.ID.String(),
+		Name:        project.Name,
+		Slug:        project.Slug,
+		GitRepoUrl:  project.GitRepoUrl,
+		GitBranch:   project.GitBranch,
+		GitProvider: project.GitProvider.String,
+		IsMonorepo:  project.IsMonorepo,
+		Description: project.Description.String,
+		Services:    serviceResponses,
+		CreatedAt:   project.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+// GetProject retrieves a project by ID with its services.
+func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dtos.ProjectResponse, error) {
+	var pgID pgtype.UUID
+	if err := pgID.Scan(projectID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	project, err := s.repo.GetProjectById(ctx, pgID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Project not found.")
+	}
+
+	services, _ := s.repo.ListServicesByProjectId(ctx, project.ID)
+
+	var svcResponses []dtos.ServiceResponse
+	for _, svc := range services {
+		svcResponses = append(svcResponses, dtos.ServiceResponse{
+			ID:               svc.ID.String(),
+			Name:             svc.Name,
+			Slug:             svc.Slug,
+			RootDirectory:    svc.RootDirectory,
+			ServiceType:      string(svc.ServiceType),
+			Framework:        svc.Framework.String,
+			Runtime:          svc.Runtime,
+			RuntimeVersion:   svc.RuntimeVersion.String,
+			InstallCommand:   svc.InstallCommand.String,
+			BuildCommand:     svc.BuildCommand.String,
+			StartCommand:     svc.StartCommand.String,
+			OutputDirectory:  svc.OutputDirectory.String,
+			Port:             int(svc.Port.Int32),
+			DefaultSubdomain: svc.DefaultSubdomain,
+		})
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          project.ID.String(),
+		Name:        project.Name,
+		Slug:        project.Slug,
+		GitRepoUrl:  project.GitRepoUrl,
+		GitBranch:   project.GitBranch,
+		GitProvider: project.GitProvider.String,
+		IsMonorepo:  project.IsMonorepo,
+		Description: project.Description.String,
+		Services:    svcResponses,
+		CreatedAt:   project.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+// ListProjects returns a paginated list of projects for a user.
+func (s *ProjectService) ListProjects(ctx context.Context, userID string, limit, offset int) ([]dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	projects, err := s.repo.ListProjectsByUserId(ctx, repository.ListProjectsByUserIdParams{
+		UserId: pgUserID,
+		Limit:  int32(limit),
+		Offset: int32(offset),
+	})
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to list projects.")
+	}
+
+	var result []dtos.ProjectResponse
+	for _, p := range projects {
+		result = append(result, dtos.ProjectResponse{
+			ID:          p.ID.String(),
+			Name:        p.Name,
+			Slug:        p.Slug,
+			GitRepoUrl:  p.GitRepoUrl,
+			GitBranch:   p.GitBranch,
+			GitProvider: p.GitProvider.String,
+			IsMonorepo:  p.IsMonorepo,
+			Description: p.Description.String,
+			CreatedAt:   p.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+		})
+	}
+
+	return result, nil
+}
+
+// ListDeployments returns a paginated list of deployments for a user's projects.
+func (s *ProjectService) ListDeployments(ctx context.Context, userID string, limit, offset int) ([]dtos.DeploymentResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	deployments, err := s.repo.ListDeploymentsByUserId(ctx, repository.ListDeploymentsByUserIdParams{
+		UserId: pgUserID,
+		Limit:  int32(limit),
+		Offset: int32(offset),
+	})
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to list deployments.")
+	}
+
+	var result []dtos.DeploymentResponse
+	for _, dep := range deployments {
+		result = append(result, dtos.DeploymentResponse{
+			ID:               dep.ID.String(),
+			ServiceID:        dep.ServiceId.String(),
+			ServiceName:      dep.ServiceName,
+			ProjectName:      dep.ProjectName,
+			DeploymentNumber: int(dep.DeploymentNumber),
+			Status:           string(dep.Status),
+			CommitHash:       dep.CommitHash.String,
+			CommitMessage:    dep.CommitMessage.String,
+			Branch:           dep.Branch,
+			TriggeredBy:      dep.TriggeredBy,
+			BuildDurationMs:  int(dep.BuildDurationMs.Int32),
+			DeployDurationMs: int(dep.DeployDurationMs.Int32),
+			ErrorMessage:     dep.ErrorMessage.String,
+			DeploymentUrl:    dep.DeploymentUrl.String,
+			CreatedAt:        dep.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+			// Note: We might want to add ServiceName and ProjectName to dtos.DeploymentResponse 
+			// if we want to display them nicely on the UI.
+		})
+	}
+
+	return result, nil
+}
+
+// GetDeploymentStream returns the SSE stream for a deployment.
+func (s *ProjectService) GetDeploymentStream(deploymentID string) *deployer.DeploymentStream {
+	return s.engine.GetStream(deploymentID)
+}
+
+// GetDeploymentLogs retrieves persisted logs for a completed deployment.
+func (s *ProjectService) GetDeploymentLogs(ctx context.Context, deploymentID string) ([]dtos.DeploymentResponse, error) {
+	var pgID pgtype.UUID
+	if err := pgID.Scan(deploymentID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid deployment ID.")
+	}
+
+	dep, err := s.repo.GetDeploymentById(ctx, pgID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Deployment not found.")
+	}
+
+	return []dtos.DeploymentResponse{{
+		ID:               dep.ID.String(),
+		ServiceID:        dep.ServiceId.String(),
+		DeploymentNumber: int(dep.DeploymentNumber),
+		Status:           string(dep.Status),
+		CommitHash:       dep.CommitHash.String,
+		CommitMessage:    dep.CommitMessage.String,
+		Branch:           dep.Branch,
+		TriggeredBy:      dep.TriggeredBy,
+		BuildDurationMs:  int(dep.BuildDurationMs.Int32),
+		DeployDurationMs: int(dep.DeployDurationMs.Int32),
+		ErrorMessage:     dep.ErrorMessage.String,
+		DeploymentUrl:    dep.DeploymentUrl.String,
+		CreatedAt:        dep.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}}, nil
+}
+
+// generateSlug creates a URL-safe slug from a name with a short unique suffix.
+func generateSlug(name string) string {
+	// Lowercase and replace non-alphanumeric chars with hyphens
+	slug := strings.ToLower(name)
+	slug = strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+			return r
+		}
+		return '-'
+	}, slug)
+
+	// Remove consecutive hyphens and trim
+	for strings.Contains(slug, "--") {
+		slug = strings.ReplaceAll(slug, "--", "-")
+	}
+	slug = strings.Trim(slug, "-")
+
+	if slug == "" {
+		slug = "project"
+	}
+
+	// Append a short unique suffix
+	suffix := uuid.New().String()[:8]
+	return fmt.Sprintf("%s-%s", slug, suffix)
+}
