@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
     FiSettings, FiSmile, FiHome,
     FiLifeBuoy, FiBook, FiLogOut
@@ -13,6 +14,20 @@ export default function UserDropdown() {
     }
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const router = useRouter();
+
+    const handleLogout = async () => {
+        try {
+            await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/auth/logout`, {
+                method: "GET",
+                credentials: "include",
+            });
+            // Redirect to login page after successful logout
+            router.push("/login");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
+    };
 
     // Close on click outside
     useEffect(() => {
@@ -67,7 +82,7 @@ export default function UserDropdown() {
 
                         <div className="h-px bg-white/10 my-2 mx-4"></div>
 
-                        <MenuItem icon={<FiLogOut />} label="Log Out" />
+                        <MenuItem icon={<FiLogOut />} label="Log Out" onClick={handleLogout} />
                     </div>
 
                     {/* Pro Upgrade */}
@@ -82,9 +97,12 @@ export default function UserDropdown() {
     );
 }
 
-function MenuItem({ icon, label }: { icon: React.ReactNode, label: string }) {
+function MenuItem({ icon, label, onClick }: { icon: React.ReactNode, label: string, onClick?: () => void }) {
     return (
-        <div className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group">
+        <div 
+            className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group"
+            onClick={onClick}
+        >
             <span className="text-sm font-medium text-white/90">{label}</span>
             <span className="text-white/40 group-hover:text-white/80 transition-colors">{icon}</span>
         </div>
