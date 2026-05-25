@@ -66,7 +66,7 @@ export default function RegisterForm() {
                </div>
                <h3 className="text-xl font-bold text-gray-200">Registration Successful!</h3>
                <p className="text-sm text-gray-400">
-                  Please verify your email address to complete your registration. We've sent a verification link to your email.
+                  Please verify your email address to complete your registration. We&apos;ve sent a verification link to your email.
                </p>
             </div>
          ) : continueWithEmail ? (

@@ -37,7 +37,7 @@ export async function auth(): Promise<Session | null> {
         // Return the strongly-typed data so your IDE gives you autocomplete
         return payload as unknown as Session
 
-    } catch (error) {
+    } catch {
         // If the token is tampered with or completely expired (beyond the 7 days),
         // it will fail verification and treat the user as logged out.
         return null

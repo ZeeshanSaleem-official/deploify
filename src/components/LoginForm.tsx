@@ -21,7 +21,7 @@ import { AxiosError } from "axios";
 export default function LoginForm() {
 
    const {
-      register, handleSubmit, trigger, reset,
+      register, handleSubmit, trigger,
       formState: { errors, isSubmitting },
    } = useForm<ILogin>({
       resolver: zodResolver(loginSchema),
@@ -55,7 +55,7 @@ export default function LoginForm() {
                : undefined;
          toast.error(message || "Network Error! Please try again.");
       }
-   }, [reset, router]);
+   }, [router]);
 
    const hasEmailError = useMemo(() => !!errors.email, [errors.email]);
 

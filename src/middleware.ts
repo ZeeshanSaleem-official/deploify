@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server"
 import * as jose from "jose"
 
 // Define your route types
-const protectedRoutes = ["/u"]
+const protectedRoutes = ["/dashboard", "/new-project"]
 const authRoutes = ["/login", "/register"]
 
 export async function middleware(request: NextRequest) {
@@ -72,7 +72,7 @@ export async function middleware(request: NextRequest) {
       }
 
       return NextResponse.next()
-   } catch (error) {
+   } catch {
       // Token is invalid/tampered. 
       if (isProtectedRoute) {
          const response = NextResponse.redirect(new URL("/login", request.url))

@@ -1,39 +1,13 @@
-import { cookies } from "next/headers";
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import DashbaordHeader from "@/components/DashbaordHeader";
-
-// async function getUser(id: string) {
-//    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/auth/users/${id}`, {
-//       cache: "no-store",
-//    });
-//    if (!res.ok) return null;
-//    const data = await res.json();
-//    return data.data; // Matches backend res.JSON format
-// }
-
-// async function getGithubRepos() {
-//    const cookieStore = await cookies();
-//    const sessionCookie = cookieStore.get("session");
-
-//    if (!sessionCookie) return null;
-
-//    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/github/repos`, {
-//       headers: {
-//          Cookie: `session=${sessionCookie.value}`,
-//       },
-//       cache: "no-store",
-//    });
-//    if (!res.ok) {
-//       console.log("Failed to fetch repos:", await res.text());
-//       return null;
-//    }
-//    const data = await res.json();
-//    return data.data; // The list of repos
-// }
 
 import { FaGithub } from "react-icons/fa";
 import {
    FiChevronDown, FiSearch, FiLock,
-   FiPlus, FiMail, FiImage, FiBox, FiActivity, FiRefreshCw, FiUser, FiFile,
+   FiPlus, FiActivity,
    FiMoreHorizontal, FiGitBranch
 } from "react-icons/fi";
 
@@ -54,7 +28,15 @@ function formatTimeAgo(dateString: string) {
    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export default async function Dashboard() {
+export default function Dashboard() {
+   const router = useRouter();
+   const [repoUrl, setRepoUrl] = useState("");
+
+   const handleDeploy = () => {
+      if (!repoUrl) return;
+      router.push(`/dashboard/new?url=${encodeURIComponent(repoUrl)}`);
+   };
+
    const user = {
       fullName: "John Doe",
       email: "jonedoe@gmail.com",
@@ -108,7 +90,7 @@ export default async function Dashboard() {
          <main className="text-white px-6">
             <div className="mb-12">
                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-3xl font-bold tracking-tight">Let's build something new</h2>
+                  <h2 className="text-3xl font-bold tracking-tight">Let&apos;s build something new</h2>
                </div>
 
                <div className="flex items-center gap-4">
@@ -116,12 +98,19 @@ export default async function Dashboard() {
                      <FiPlus className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-lg" />
                      <input
                         type="text"
+                        value={repoUrl}
+                        onChange={(e) => setRepoUrl(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleDeploy()}
                         placeholder="Enter a public Git repository URL..."
                         className="w-full pl-12 pr-4 py-3 bg-[#0a0a0a] border border-white/10 rounded-xl text-sm outline-none focus:border-white/30 transition-colors placeholder:text-white/40"
                      />
                   </div>
 
-                  <button className="px-8 py-2 font-bold bg-white text-black rounded-lg transition-all">
+                  <button
+                     onClick={handleDeploy}
+                     disabled={!repoUrl}
+                     className="px-8 py-2 font-bold bg-white text-black rounded-lg transition-all disabled:opacity-50 hover:bg-gray-200"
+                  >
                      Deploy
                   </button>
                </div>
@@ -153,7 +142,7 @@ export default async function Dashboard() {
                         </div>
 
                         <div className="border border-white/10 rounded-xl overflow-hidden bg-[#050505]">
-                           {repos.map((repo: any, index: number) => (
+                           {repos.map((repo: { id: number, language?: string, name: string, private?: boolean, updated_at?: string }, index: number) => (
                               <div key={repo.id} className={`flex items-center justify-between p-4 ${index !== repos.length - 1 ? 'border-b border-white/10' : ''} hover:bg-white/5 transition-colors`}>
                                  <div className="flex items-center gap-4">
                                     {/* Icon */}
@@ -172,7 +161,7 @@ export default async function Dashboard() {
                                        {repo.private && <FiLock className="text-white/40 text-sm ml-1" />}
                                        <span className="text-white/40 text-sm flex items-center gap-2 ml-1">
                                           <span className="w-1 h-1 bg-white/30 rounded-full inline-block"></span>
-                                          {formatTimeAgo(repo.updated_at)}
+                                          {formatTimeAgo(repo?.updated_at || '')}
                                        </span>
                                     </div>
                                  </div>
@@ -186,7 +175,7 @@ export default async function Dashboard() {
                      </>
                   ) : repos ? (
                      <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
-                        You don't have any repositories yet.
+                        You don&apos;t have any repositories yet.
                      </div>
                   ) : (
                      <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">

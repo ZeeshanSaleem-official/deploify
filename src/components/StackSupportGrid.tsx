@@ -49,7 +49,7 @@ export default function StackSupportGrid() {
           Supported Out-of-the-Box
         </h2>
         <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-          Deploy your favorite stacks with zero configuration. Just connect your repository and we'll handle the rest.
+          Deploy your favorite stacks with zero configuration. Just connect your repository and we&apos;ll handle the rest.
         </p>
       </div>
 

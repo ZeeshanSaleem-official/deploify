@@ -1,8 +1,8 @@
 export default function Loading() {
     return (
-        <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black p-6 md:p-12">
-            <div className="max-w-6xl mx-auto w-full">
-                
+        <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
+            <div className="w-full">
+
                 {/* Header Skeleton */}
                 <header className="mb-6 pt-5 pb-3 px-6 border-b border-white/10 flex justify-between items-center">
                     <div className="h-5 w-40 bg-[#1a1a1a] rounded animate-pulse"></div>
@@ -14,6 +14,9 @@ export default function Loading() {
                 </header>
 
                 <main>
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-3xl font-bold tracking-tight">Let&apos;s build something new</h2>
+                    </div>
                     {/* Top Search Area Skeleton */}
                     <div className="mb-8 flex items-center gap-4">
                         <div className="h-10 flex-1 bg-[#111111] border border-white/5 rounded-md animate-pulse"></div>
@@ -26,7 +29,7 @@ export default function Loading() {
                         {/* Left Side (Import Repo skeleton) */}
                         <div className="flex-1 xl:w-3/5">
                             <div className="h-8 w-64 bg-[#1a1a1a] rounded animate-pulse mb-8"></div>
-                            
+
                             <div className="flex flex-col md:flex-row gap-4 mb-6">
                                 <div className="h-10 w-full md:w-64 bg-[#111111] border border-white/5 rounded-lg animate-pulse"></div>
                                 <div className="h-10 flex-1 bg-[#111111] border border-white/5 rounded-lg animate-pulse"></div>

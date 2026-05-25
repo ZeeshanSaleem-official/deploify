@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import VerifyEmailForm from "@/components/VerifyEmailForm";
 
@@ -30,7 +31,9 @@ export default function VerifyEmailPage() {
                </p>
 
                {/* ---- Client-side verify form ---- */}
-               <VerifyEmailForm />
+               <Suspense fallback={<div className="py-10 text-center">Loading...</div>}>
+                  <VerifyEmailForm />
+               </Suspense>
 
                {/* ---- Info note ---- */}
                <div className="mt-6 text-center text-white/60 text-xs max-w-[250px] mx-auto border-l border-white rounded-xl py-3">

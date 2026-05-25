@@ -5,6 +5,7 @@ export default function BrandBanner() {
             aria-label="Deploify brand"
         >
             {/* Logo */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="Deploify Logo" className="max-w-7xl" />
 
             {/* Diagonal glow sweep — moves left to right at an italic angle */}

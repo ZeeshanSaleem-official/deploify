@@ -37,11 +37,11 @@ export default function VerifyEmailForm() {
          toast.error(errMessage || "Network Error! Please try again.");
       }
       finally { setIsVerifying(false); }
-   }, [token]);
+   }, [token, router]);
 
    useEffect(() => {
       if (!token) { return router.push("/"); }
-   }, [token]);
+   }, [token, router]);
 
 
    return (

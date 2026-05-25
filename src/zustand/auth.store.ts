@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 interface AuthStore {
-   user: any | null;
-   setUser: (user: any | null) => void;
+   user: unknown | null;
+   setUser: (user: unknown | null) => void;
 
    isAuthenticated: boolean;
    setIsAuthenticated: (isAuthenticated: boolean) => void;
@@ -12,13 +12,13 @@ interface AuthStore {
 
    clearAuth: () => void;
 
-   persistAuth: (user: any, accessToken: string) => void;
+   persistAuth: (user: unknown, accessToken: string) => void;
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
 
    user: null,
-   setUser: (user: any | null) => set({ user }),
+   setUser: (user: unknown | null) => set({ user }),
 
    isAuthenticated: false,
    setIsAuthenticated: (isAuthenticated: boolean) => set({ isAuthenticated }),
@@ -32,7 +32,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       accessToken: null
    }),
 
-   persistAuth: (user: any, accessToken: string) => set({
+   persistAuth: (user: unknown, accessToken: string) => set({
       user,
       accessToken,
       isAuthenticated: true

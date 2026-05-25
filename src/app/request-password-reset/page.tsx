@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IoKeyOutline } from "react-icons/io5";
 import RequestPasswordResetForm from "@/components/RequestPasswordResetForm";
 
 export const metadata: Metadata = {

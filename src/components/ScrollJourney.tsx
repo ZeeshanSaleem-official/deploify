@@ -30,12 +30,7 @@ export default function ScrollJourney() {
   // Determine current zone (0, 1, or 2)
   const zone = scrollYProgress < 0.33 ? 0 : scrollYProgress < 0.66 ? 1 : 2;
 
-  // Background colors for zones
-  const bgColors = [
-    'from-blue-950/40 via-gray-950 to-gray-950',   // Zone 1: GitHub (Blue)
-    'from-cyan-950/40 via-gray-950 to-gray-950',   // Zone 2: Go Backend (Cyan)
-    'from-purple-950/40 via-gray-950 to-gray-950'  // Zone 3: Traefik/SSL (Purple)
-  ];
+
 
   return (
     <section ref={containerRef} className="relative h-[300vh] w-full z-20 border-y border-white/5">

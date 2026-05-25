@@ -23,6 +23,7 @@ export default function Header() {
                     className=""
                     aria-label="Deploify — Go to homepage"
                 >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/logo.svg" alt="Deploify Logo" className="w-48 h-48" />
                 </Link>
 

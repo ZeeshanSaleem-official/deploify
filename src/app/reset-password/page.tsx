@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IoKeyOutline } from "react-icons/io5";
 import ResetPasswordForm from "@/components/ResetPasswordForm";
 
 export const metadata: Metadata = {
@@ -35,7 +34,9 @@ export default function ResetPasswordPage() {
                </header>
 
                {/* ---- Client-side reset form ---- */}
-               <ResetPasswordForm />
+               <Suspense fallback={<div className="py-10 text-center">Loading...</div>}>
+                  <ResetPasswordForm />
+               </Suspense>
 
                {/* ---- Navigation back to login ---- */}
                <nav aria-label="Account navigation" className="mt-5 text-center">
