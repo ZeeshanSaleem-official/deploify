@@ -284,3 +284,362 @@ func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId strin
 
 	return repos, nil
 }
+
+// GetGitlabAuthURL generates the authorization URL for GitLab OAuth2 flow.
+// It takes a state string to prevent CSRF attacks.
+func (s *OAuthService) GetGitlabAuthURL(state string) string {
+	return s.gitlabOauthConfig.AuthCodeURL(state)
+}
+
+// fetchGitlabUser retrieves the user's profile and primary email from GitLab
+// using the provided OAuth2 access token.
+func (s *OAuthService) fetchGitlabUser(ctx context.Context, accessToken string) (*dtos.GitlabUser, error) {
+	// Create a new HTTP GET request to fetch the user's profile from GitLab's API.
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/user", nil)
+	if err != nil {
+		return nil, err
+	}
+	// Attach the OAuth2 access token as a Bearer token.
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	// Execute the HTTP request.
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("gitlab api returned status %d", resp.StatusCode)
+	}
+
+	// Parse the JSON data directly from the response body stream into the GitlabUser struct.
+	var user dtos.GitlabUser
+	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
+		return nil, err
+	}
+
+	// GitLab generally provides the email directly in the user payload if they've granted access.
+	if user.Email == "" {
+		return nil, fmt.Errorf("no verified email found in gitlab account")
+	}
+
+	return &user, nil
+}
+
+// ContinueWithGitlab handles the core logic for authenticating a user via GitLab.
+// It exchanges the authorization code for an access token, fetches the user's profile,
+// registers a new user or links to an existing one, stores OAuth credentials,
+// and creates a new user session. Returns the generated session token.
+func (s *OAuthService) ContinueWithGitlab(ctx context.Context, code string, userAgent string, clientIp string, currentUserId string) (string, error) {
+	// Exchange the authorization code for an OAuth2 access token.
+	token, err := s.gitlabOauthConfig.Exchange(ctx, code)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to exchange token")
+	}
+
+	// Fetch the user's profile from GitLab.
+	gitlabUser, err := s.fetchGitlabUser(ctx, token.AccessToken)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to fetch user data")
+	}
+
+	// Normalize the email address.
+	email := strings.ToLower(strings.TrimSpace(gitlabUser.Email))
+
+	var userID pgtype.UUID
+
+	if currentUserId != "" {
+		err := userID.Scan(currentUserId)
+		if err != nil {
+			return "", apperr.NewBadRequest("Invalid user ID format.")
+		}
+	} else {
+		// Check if user exists.
+		existingUser, err := s.repo.GetUserByEmail(ctx, email)
+		
+		if err != nil {
+			// Create a new user if they do not exist.
+			newUser, err := s.repo.CreateUser(ctx, repository.CreateUserParams{
+				Email:      email,
+				FullName:   pgtype.Text{String: gitlabUser.Name, Valid: gitlabUser.Name != ""},
+				AvatarUrl:  pgtype.Text{String: gitlabUser.AvatarURL, Valid: gitlabUser.AvatarURL != ""},
+				IsVerified: true,
+			})
+			if err != nil {
+				return "", apperr.NewInternal(err, "Failed to create user")
+			}
+			userID = newUser.ID
+		} else {
+			userID = existingUser.ID
+		}
+	}
+
+	providerUserId := fmt.Sprintf("%d", gitlabUser.ID)
+	oauthConn, err := s.repo.GetUserOAuthConnection(ctx, repository.GetUserOAuthConnectionParams{
+		Provider:       "gitlab",
+		ProviderUserId: providerUserId,
+	})
+
+	var expiresAt pgtype.Timestamptz
+	if !token.Expiry.IsZero() {
+		expiresAt = pgtype.Timestamptz{Time: token.Expiry, Valid: true}
+	}
+
+	if err != nil {
+		_, err = s.repo.CreateUserOAuthConnection(ctx, repository.CreateUserOAuthConnectionParams{
+			UserId:                       userID,
+			Provider:                     "gitlab",
+			ProviderUserId:               providerUserId,
+			ProviderUsername:             gitlabUser.Username,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to link oauth connection")
+		}
+	} else {
+		if currentUserId != "" {
+			connUserIdBytes, _ := oauthConn.UserId.Value()
+			userIdBytes, _ := userID.Value()
+			if connUserIdBytes != userIdBytes {
+				return "", apperr.NewBadRequest("This GitLab account is already linked to another user.")
+			}
+		}
+
+		_, err = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             gitlabUser.Username,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to update oauth connection")
+		}
+	}
+
+	refreshToken, err := jwt.GenerateRefreshToken(userID, s.Envs)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to generate refresh token")
+	}
+	sessionExpiry := utils.GenerateExpiryTime(7 * 24 * 60)
+
+	var cIP *netip.Addr
+	if clientIp != "" {
+		if parsedIP, err := netip.ParseAddr(clientIp); err == nil {
+			cIP = &parsedIP
+		}
+	}
+
+	_, err = s.repo.CreateUserSession(ctx, repository.CreateUserSessionParams{
+		UserId:       userID,
+		RefreshToken: utils.HashToken(refreshToken),
+		UserAgent:    pgtype.Text{String: userAgent, Valid: userAgent != ""},
+		ClientIp:     cIP,
+		ExpiresAt:    pgtype.Timestamptz{Time: sessionExpiry, Valid: true},
+	})
+
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to create session")
+	}
+
+	sessionToken, err := jwt.GenerateSession(userID, email, token.AccessToken, refreshToken, s.Envs)
+	if err != nil {
+		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", userID, err)
+		return "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
+	}
+
+	return sessionToken, nil
+}
+
+// GetBitbucketAuthURL generates the authorization URL for Bitbucket OAuth2 flow.
+// It takes a state string to prevent CSRF attacks.
+func (s *OAuthService) GetBitbucketAuthURL(state string) string {
+	return s.bitbucketOauthConfig.AuthCodeURL(state)
+}
+
+// fetchBitbucketUser retrieves the user's profile and verified email from Bitbucket
+// using the provided OAuth2 access token.
+func (s *OAuthService) fetchBitbucketUser(ctx context.Context, accessToken string) (*dtos.BitbucketUser, error) {
+	// Create a new HTTP GET request to fetch the user's profile from Bitbucket's API.
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.bitbucket.org/2.0/user", nil)
+	if err != nil {
+		return nil, err
+	}
+	// Attach the OAuth2 access token as a Bearer token.
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	// Execute the HTTP request.
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("bitbucket api returned status %d", resp.StatusCode)
+	}
+
+	// Parse the JSON data directly into the BitbucketUser struct.
+	var user dtos.BitbucketUser
+	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
+		return nil, err
+	}
+
+	// Bitbucket separates emails from the main profile, so we need a secondary fetch.
+	reqEmail, err := http.NewRequestWithContext(ctx, "GET", "https://api.bitbucket.org/2.0/user/emails", nil)
+	if err == nil {
+		reqEmail.Header.Set("Authorization", "Bearer "+accessToken)
+		respEmail, errEmail := http.DefaultClient.Do(reqEmail)
+		if errEmail == nil {
+			defer respEmail.Body.Close()
+			if respEmail.StatusCode == http.StatusOK {
+				var emailsResp dtos.BitbucketEmailsResponse
+				if err := json.NewDecoder(respEmail.Body).Decode(&emailsResp); err == nil {
+					for _, e := range emailsResp.Values {
+						if e.IsPrimary && e.IsConfirmed {
+							user.Email = e.Email
+							break
+						}
+					}
+				}
+			}
+		}
+	}
+
+	if user.Email == "" {
+		return nil, fmt.Errorf("no verified email found in bitbucket account")
+	}
+
+	return &user, nil
+}
+
+// ContinueWithBitbucket handles the core logic for authenticating a user via Bitbucket.
+// It exchanges the authorization code for an access token, fetches the user's profile,
+// registers a new user or links to an existing one, stores OAuth credentials,
+// and creates a new user session. Returns the generated session token.
+func (s *OAuthService) ContinueWithBitbucket(ctx context.Context, code string, userAgent string, clientIp string, currentUserId string) (string, error) {
+	// Exchange the authorization code for an OAuth2 access token.
+	token, err := s.bitbucketOauthConfig.Exchange(ctx, code)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to exchange token")
+	}
+
+	// Fetch the user's profile from Bitbucket.
+	bitbucketUser, err := s.fetchBitbucketUser(ctx, token.AccessToken)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to fetch user data")
+	}
+
+	// Normalize the email address.
+	email := strings.ToLower(strings.TrimSpace(bitbucketUser.Email))
+
+	var userID pgtype.UUID
+
+	if currentUserId != "" {
+		err := userID.Scan(currentUserId)
+		if err != nil {
+			return "", apperr.NewBadRequest("Invalid user ID format.")
+		}
+	} else {
+		// Check if user exists.
+		existingUser, err := s.repo.GetUserByEmail(ctx, email)
+		
+		if err != nil {
+			// Create a new user if they do not exist.
+			newUser, err := s.repo.CreateUser(ctx, repository.CreateUserParams{
+				Email:      email,
+				FullName:   pgtype.Text{String: bitbucketUser.DisplayName, Valid: bitbucketUser.DisplayName != ""},
+				AvatarUrl:  pgtype.Text{String: bitbucketUser.Links.Avatar.Href, Valid: bitbucketUser.Links.Avatar.Href != ""},
+				IsVerified: true,
+			})
+			if err != nil {
+				return "", apperr.NewInternal(err, "Failed to create user")
+			}
+			userID = newUser.ID
+		} else {
+			userID = existingUser.ID
+		}
+	}
+
+	providerUserId := strings.Trim(bitbucketUser.UUID, "{}")
+
+	oauthConn, err := s.repo.GetUserOAuthConnection(ctx, repository.GetUserOAuthConnectionParams{
+		Provider:       "bitbucket",
+		ProviderUserId: providerUserId,
+	})
+
+	var expiresAt pgtype.Timestamptz
+	if !token.Expiry.IsZero() {
+		expiresAt = pgtype.Timestamptz{Time: token.Expiry, Valid: true}
+	}
+
+	if err != nil {
+		_, err = s.repo.CreateUserOAuthConnection(ctx, repository.CreateUserOAuthConnectionParams{
+			UserId:                       userID,
+			Provider:                     "bitbucket",
+			ProviderUserId:               providerUserId,
+			ProviderUsername:             bitbucketUser.Username,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to link oauth connection")
+		}
+	} else {
+		if currentUserId != "" {
+			connUserIdBytes, _ := oauthConn.UserId.Value()
+			userIdBytes, _ := userID.Value()
+			if connUserIdBytes != userIdBytes {
+				return "", apperr.NewBadRequest("This Bitbucket account is already linked to another user.")
+			}
+		}
+
+		_, err = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             bitbucketUser.Username,
+			ProviderAccessToken:          token.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: token.RefreshToken, Valid: token.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+		if err != nil {
+			return "", apperr.NewInternal(err, "Failed to update oauth connection")
+		}
+	}
+
+	refreshToken, err := jwt.GenerateRefreshToken(userID, s.Envs)
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to generate refresh token")
+	}
+	sessionExpiry := utils.GenerateExpiryTime(7 * 24 * 60)
+
+	var cIP *netip.Addr
+	if clientIp != "" {
+		if parsedIP, err := netip.ParseAddr(clientIp); err == nil {
+			cIP = &parsedIP
+		}
+	}
+
+	_, err = s.repo.CreateUserSession(ctx, repository.CreateUserSessionParams{
+		UserId:       userID,
+		RefreshToken: utils.HashToken(refreshToken),
+		UserAgent:    pgtype.Text{String: userAgent, Valid: userAgent != ""},
+		ClientIp:     cIP,
+		ExpiresAt:    pgtype.Timestamptz{Time: sessionExpiry, Valid: true},
+	})
+
+	if err != nil {
+		return "", apperr.NewInternal(err, "Failed to create session")
+	}
+
+	sessionToken, err := jwt.GenerateSession(userID, email, token.AccessToken, refreshToken, s.Envs)
+	if err != nil {
+		log.Printf("ERROR: Failed to generate session tokens for user %s: %v\n", userID, err)
+		return "", apperr.NewInternal(err, "Something went wrong. Please! Try agian.")
+	}
+
+	return sessionToken, nil
+}

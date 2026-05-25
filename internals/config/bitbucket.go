@@ -11,7 +11,7 @@ func NewBitbucketOAuth(e *env.Config) *oauth2.Config {
 		ClientID:     e.BitbucketClientID,
 		ClientSecret: e.BitbucketClientSecret,
 		RedirectURL:  e.BitbucketOAuthRedirect,
-		Scopes:       []string{"account", "email"},
+		Scopes:       []string{"account", "email", "repository"},
 		Endpoint:     bitbucket.Endpoint,
 	}
 }
