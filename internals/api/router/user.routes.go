@@ -11,9 +11,16 @@ func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 
 	r := chi.NewRouter()
 
-	// Apply the middleware specifically to this route
-	r.With(middleware.RequireAuth(envs)).Get("/get-by-id/{id}", h.HandleGetUserById)
-	r.With(middleware.RequireAuth(envs)).Get("/me/dashboard", h.HandleGetUserDashboardData)
+	// Protected routes
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.RequireAuth(envs))
+		
+		r.Get("/get-by-id/{id}", h.HandleGetUserById)
+		r.Get("/me/dashboard", h.HandleGetUserDashboardData)
+		r.Patch("/me/full-name", h.HandleUpdateUserFullName)
+		r.Patch("/me/password", h.HandleUpdateUserPassword)
+		r.Delete("/me", h.HandleDeleteUser)
+	})
 
 	return r
 }

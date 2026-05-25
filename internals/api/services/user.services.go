@@ -7,6 +7,7 @@ import (
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/api/utils/bcrypt"
 	"github.com/ixismail/backend-deploify/internals/database/repository"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -70,4 +71,94 @@ func (s *UserService) GetUserDashboardData(ctx context.Context, id string) (inte
 	// or return it as json.RawMessage depending on how we want to serialize it.
 	// We'll return it as a raw message to pass it through directly to the client.
 	return json.RawMessage(dataBytes), nil
+}
+
+// UpdateUserFullName updates the user's full name.
+func (s *UserService) UpdateUserFullName(ctx context.Context, id string, newFullName string) (dtos.UserResponse, error) {
+	var pgId pgtype.UUID
+	err := pgId.Scan(id)
+	if err != nil {
+		return dtos.UserResponse{}, apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	var fullName pgtype.Text
+	_ = fullName.Scan(newFullName)
+
+	user, err := s.repo.UpdateUserFullName(ctx, repository.UpdateUserFullNameParams{
+		ID:       pgId,
+		FullName: fullName,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dtos.UserResponse{}, apperr.NewNotFound("User not found.")
+		}
+		return dtos.UserResponse{}, apperr.NewInternal(err, "Failed to update full name.")
+	}
+
+	return dtos.UserResponse{
+		ID:         user.ID,
+		FullName:   user.FullName.String,
+		Email:      user.Email,
+		IsVerified: true,
+		AvatarUrl:  user.AvatarUrl,
+	}, nil
+}
+
+// DeleteUser deletes a user and all of their cascaded data.
+func (s *UserService) DeleteUser(ctx context.Context, id string) error {
+	var pgId pgtype.UUID
+	err := pgId.Scan(id)
+	if err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	err = s.repo.DeleteUser(ctx, pgId)
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to delete user.")
+	}
+	return nil
+}
+
+// UpdateUserPassword updates the user's password.
+func (s *UserService) UpdateUserPassword(ctx context.Context, id string, req dtos.UpdatePasswordRequest) error {
+	var pgId pgtype.UUID
+	if err := pgId.Scan(id); err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	// Get current password hash
+	currentHash, err := s.repo.GetUserPasswordHashById(ctx, pgId)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NewNotFound("User not found.")
+		}
+		return apperr.NewInternal(err, "Failed to retrieve user information.")
+	}
+
+	// If the user has a password (not just OAuth), verify the current password
+	if currentHash.Valid {
+		if req.CurrentPassword == "" {
+			return apperr.NewBadRequest("Current password is required.")
+		}
+		if err := bcrypt.CompareHashAndPassword(currentHash.String, req.CurrentPassword); err != nil {
+			return apperr.NewUnauthorized("Incorrect current password.")
+		}
+	}
+
+	// Hash New Password
+	hashedPassword, err := bcrypt.HashPassword(req.NewPassword)
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to secure new password. Please try again.")
+	}
+
+	// Update User Password and Delete all Sessions
+	_, err = s.repo.UpdateUserPassword(ctx, repository.UpdateUserPasswordParams{
+		ID:           pgId,
+		PasswordHash: pgtype.Text{String: hashedPassword, Valid: true},
+	})
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to update password. Please try again later.")
+	}
+
+	return nil
 }

@@ -4,11 +4,14 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
+	"github.com/ixismail/backend-deploify/internals/api/utils/req"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
+	"github.com/ixismail/backend-deploify/internals/api/utils/validator"
 )
 
 // AuthHandler manages the HTTP requests related to user authentication via Email and Password.
@@ -56,4 +59,92 @@ func (h *UserHandler) HandleGetUserDashboardData(w http.ResponseWriter, r *http.
 	}
 
 	res.JSON(w, "Dashboard data retrieved successfully", http.StatusOK, data)
+}
+
+func (h *UserHandler) HandleUpdateUserFullName(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	// Decode Body to Struct & Validate Struct
+	var reqDto dtos.UpdateFullNameRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	user, err := h.service.UpdateUserFullName(r.Context(), claims.UserID, reqDto.FullName)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Full name updated successfully", http.StatusOK, user)
+}
+
+func (h *UserHandler) HandleDeleteUser(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	err := h.service.DeleteUser(r.Context(), claims.UserID)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	// Clear session cookie since account is deleted
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+	})
+
+	res.JSON(w, "User account deleted successfully", http.StatusOK, nil)
+}
+
+func (h *UserHandler) HandleUpdateUserPassword(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	// Decode Body to Struct & Validate Struct
+	var reqDto dtos.UpdatePasswordRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	err := h.service.UpdateUserPassword(r.Context(), claims.UserID, reqDto)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	// Clear session cookie since all sessions are deleted
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+	})
+
+	res.JSON(w, "Password updated successfully. You have been logged out of all devices.", http.StatusOK, nil)
 }

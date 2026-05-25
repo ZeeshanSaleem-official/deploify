@@ -162,3 +162,34 @@ SELECT "id", "fullName", "email", "avatarUrl", "isVerified", "createdAt", "updat
 -- name: GetUserOAuthConnectionByUserId :one
 SELECT * FROM "userOauthConnections"
 WHERE "userId" = $1 AND "provider" = $2 LIMIT 1;
+
+-- name: UpdateUserFullName :one
+UPDATE users
+SET 
+    "fullName" = $2,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, "fullName", email, "avatarUrl", "createdAt", "updatedAt";
+
+-- name: DeleteUser :exec
+DELETE FROM users
+WHERE id = $1;
+
+-- name: GetUserPasswordHashById :one
+SELECT "passwordHash" FROM users WHERE id = $1 LIMIT 1;
+
+-- name: UpdateUserPassword :one
+WITH updated_user AS (
+    UPDATE users
+    SET 
+        "passwordHash" = $2,
+        "updatedAt" = CURRENT_TIMESTAMP
+    WHERE users.id = $1
+    RETURNING users.id
+),
+deleted_sessions AS (
+    DELETE FROM "userSessions"
+    WHERE "userId" IN (SELECT id FROM updated_user)
+    RETURNING "userId"
+)
+SELECT updated_user.id FROM updated_user;

@@ -202,6 +202,16 @@ func (q *Queries) DeleteSessionByToken(ctx context.Context, refreshtoken string)
 	return userId, err
 }
 
+const deleteUser = `-- name: DeleteUser :exec
+DELETE FROM users
+WHERE id = $1
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUser, id)
+	return err
+}
+
 const getSessionByToken = `-- name: GetSessionByToken :one
 SELECT 
     s.id AS "sessionId",
@@ -344,6 +354,17 @@ func (q *Queries) GetUserOAuthConnectionByUserId(ctx context.Context, arg GetUse
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getUserPasswordHashById = `-- name: GetUserPasswordHashById :one
+SELECT "passwordHash" FROM users WHERE id = $1 LIMIT 1
+`
+
+func (q *Queries) GetUserPasswordHashById(ctx context.Context, id pgtype.UUID) (pgtype.Text, error) {
+	row := q.db.QueryRow(ctx, getUserPasswordHashById, id)
+	var passwordHash pgtype.Text
+	err := row.Scan(&passwordHash)
+	return passwordHash, err
 }
 
 const registerUserInDB = `-- name: RegisterUserInDB :one
@@ -541,6 +562,43 @@ func (q *Queries) UpdateUnverifiedUser(ctx context.Context, arg UpdateUnverified
 	return i, err
 }
 
+const updateUserFullName = `-- name: UpdateUserFullName :one
+UPDATE users
+SET 
+    "fullName" = $2,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, "fullName", email, "avatarUrl", "createdAt", "updatedAt"
+`
+
+type UpdateUserFullNameParams struct {
+	ID       pgtype.UUID `json:"id"`
+	FullName pgtype.Text `json:"fullName"`
+}
+
+type UpdateUserFullNameRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	FullName  pgtype.Text        `json:"fullName"`
+	Email     string             `json:"email"`
+	AvatarUrl pgtype.Text        `json:"avatarUrl"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+}
+
+func (q *Queries) UpdateUserFullName(ctx context.Context, arg UpdateUserFullNameParams) (UpdateUserFullNameRow, error) {
+	row := q.db.QueryRow(ctx, updateUserFullName, arg.ID, arg.FullName)
+	var i UpdateUserFullNameRow
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserOAuthConnection = `-- name: UpdateUserOAuthConnection :one
 UPDATE "userOauthConnections"
 SET 
@@ -583,6 +641,35 @@ func (q *Queries) UpdateUserOAuthConnection(ctx context.Context, arg UpdateUserO
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateUserPassword = `-- name: UpdateUserPassword :one
+WITH updated_user AS (
+    UPDATE users
+    SET 
+        "passwordHash" = $2,
+        "updatedAt" = CURRENT_TIMESTAMP
+    WHERE users.id = $1
+    RETURNING users.id
+),
+deleted_sessions AS (
+    DELETE FROM "userSessions"
+    WHERE "userId" IN (SELECT id FROM updated_user)
+    RETURNING "userId"
+)
+SELECT updated_user.id FROM updated_user
+`
+
+type UpdateUserPasswordParams struct {
+	ID           pgtype.UUID `json:"id"`
+	PasswordHash pgtype.Text `json:"passwordHash"`
+}
+
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, updateUserPassword, arg.ID, arg.PasswordHash)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const verifyUserEmailWithToken = `-- name: VerifyUserEmailWithToken :one
