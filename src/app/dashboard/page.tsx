@@ -1,15 +1,9 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import DashbaordHeader from "@/components/DashbaordHeader";
-
+import DeployInput from "@/components/DeployInput";
 import { FaGithub } from "react-icons/fa";
-import {
-   FiChevronDown, FiSearch, FiLock,
-   FiPlus, FiActivity,
-   FiMoreHorizontal, FiGitBranch
-} from "react-icons/fi";
+import { FiChevronDown, FiSearch, FiActivity, FiMoreHorizontal, FiGitBranch } from "react-icons/fi";
+import { cookies } from "next/headers";
+import Link from "next/link";
 
 function formatTimeAgo(dateString: string) {
    if (!dateString) return '';
@@ -28,63 +22,46 @@ function formatTimeAgo(dateString: string) {
    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export default function Dashboard() {
-   const router = useRouter();
-   const [repoUrl, setRepoUrl] = useState("");
+async function getDashboardData() {
+   const cookieStore = await cookies();
+   const token = cookieStore.get("session")?.value;
 
-   const handleDeploy = () => {
-      if (!repoUrl) return;
-      router.push(`/dashboard/new?url=${encodeURIComponent(repoUrl)}`);
-   };
+   if (!token) return null;
 
-   const user = {
-      fullName: "John Doe",
-      email: "jonedoe@gmail.com",
-   };
-   const repos = [
-      {
-         id: 1,
-         name: "John Doe/repo1",
-         description: "Description 1",
-         primaryLanguage: {
-            name: "TypeScript",
-            color: "#3178c6",
+   try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/users/me/dashboard`, {
+         headers: {
+            "Content-Type": "application/json",
+            "Cookie": `session=${token}`
          },
-         lastUpdated: "2022-01-01T00:00:00Z",
-      },
-      {
-         id: 2,
-         name: "John Doe/repo2",
-         description: "Description 2",
-         primaryLanguage: {
-            name: "Python",
-            color: "#3572A5",
-         },
-         lastUpdated: "2022-01-01T00:00:00Z",
-      },
-      {
-         id: 3,
-         name: "John Doe/repo3",
-         description: "Description 3",
-         primaryLanguage: {
-            name: "JavaScript",
-            color: "#F7DF1E",
-         },
-         lastUpdated: "2022-01-01T00:00:00Z",
-      },
-   ];
+         cache: "no-store"
+      });
 
-   if (!user) return (
-      <div className="text-white">
-         <h1>User not found</h1>
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json.data; // { user: {email, fullName, avatarUrl}, connections: [], projects: [] }
+   } catch {
+      return null;
+   }
+}
+
+export default async function Dashboard() {
+   const data = await getDashboardData();
+
+   if (!data) return (
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white p-10">
+         <h1 className="text-2xl font-bold">Failed to load dashboard data. Please log in again.</h1>
       </div>
    );
 
+   const { user, connections, projects } = data;
+
+   // Check if we have a GitHub connection
+   const githubConnection = connections.find((c: { provider: string, providerUsername: string }) => c.provider === 'github');
+
    return (
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto">
-
-
-         <DashbaordHeader />
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">
+         <DashbaordHeader user={user} />
 
          {/* ---- Main content ---- */}
          <main className="text-white px-6">
@@ -93,40 +70,20 @@ export default function Dashboard() {
                   <h2 className="text-3xl font-bold tracking-tight">Let&apos;s build something new</h2>
                </div>
 
-               <div className="flex items-center gap-4">
-                  <div className="relative w-full">
-                     <FiPlus className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-lg" />
-                     <input
-                        type="text"
-                        value={repoUrl}
-                        onChange={(e) => setRepoUrl(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleDeploy()}
-                        placeholder="Enter a public Git repository URL..."
-                        className="w-full pl-12 pr-4 py-3 bg-[#0a0a0a] border border-white/10 rounded-xl text-sm outline-none focus:border-white/30 transition-colors placeholder:text-white/40"
-                     />
-                  </div>
-
-                  <button
-                     onClick={handleDeploy}
-                     disabled={!repoUrl}
-                     className="px-8 py-2 font-bold bg-white text-black rounded-lg transition-all disabled:opacity-50 hover:bg-gray-200"
-                  >
-                     Deploy
-                  </button>
-               </div>
-
+               <DeployInput />
             </div>
 
             <div className="flex flex-col xl:flex-row gap-8">
                <div className="flex-1 xl:w-3/5">
-                  <h2 className="text-xs font-semibold mb-3 tracking-widest">CREATE NEW PROJECT</h2>
-                  {repos && repos.length > 0 ? (
+                  <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/50">CREATE NEW PROJECT</h2>
+
+                  {githubConnection ? (
                      <>
                         <div className="flex flex-col md:flex-row gap-4 mb-6">
                            <button className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0a0a0a] border border-white/10 rounded-lg w-full md:w-64 hover:bg-[#111111] transition-colors">
                               <div className="flex items-center gap-2">
                                  <FaGithub className="text-lg" />
-                                 <span className="text-sm font-medium">{user.fullName || 'GitHub User'}</span>
+                                 <span className="text-sm font-medium">{githubConnection.providerUsername}</span>
                               </div>
                               <FiChevronDown className="text-white/50" />
                            </button>
@@ -141,52 +98,24 @@ export default function Dashboard() {
                            </div>
                         </div>
 
-                        <div className="border border-white/10 rounded-xl overflow-hidden bg-[#050505]">
-                           {repos.map((repo: { id: number, language?: string, name: string, private?: boolean, updated_at?: string }, index: number) => (
-                              <div key={repo.id} className={`flex items-center justify-between p-4 ${index !== repos.length - 1 ? 'border-b border-white/10' : ''} hover:bg-white/5 transition-colors`}>
-                                 <div className="flex items-center gap-4">
-                                    {/* Icon */}
-                                    <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-black/50 text-white/70 overflow-hidden">
-                                       {repo.language === 'TypeScript' || repo.language === 'JavaScript' || repo.language === 'CSS' ? (
-                                          <span className="text-xl font-serif italic">N</span>
-                                       ) : repo.language === 'Go' ? (
-                                          <span className="text-[10px] font-bold text-cyan-500 tracking-tighter">GO</span>
-                                       ) : (
-                                          <span className="text-sm font-bold">{repo.name.charAt(0).toUpperCase()}</span>
-                                       )}
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                       <span className="font-semibold text-[15px]">{repo.name}</span>
-                                       {repo.private && <FiLock className="text-white/40 text-sm ml-1" />}
-                                       <span className="text-white/40 text-sm flex items-center gap-2 ml-1">
-                                          <span className="w-1 h-1 bg-white/30 rounded-full inline-block"></span>
-                                          {formatTimeAgo(repo?.updated_at || '')}
-                                       </span>
-                                    </div>
-                                 </div>
-
-                                 <button className="px-4 py-2 bg-white text-black hover:bg-gray-200 rounded-md text-sm font-semibold transition-colors">
-                                    Import
-                                 </button>
-                              </div>
-                           ))}
+                        <div className="border border-white/10 rounded-xl overflow-hidden bg-[#050505] p-8 text-center text-white/40">
+                           Repositories fetching logic goes here...
                         </div>
                      </>
-                  ) : repos ? (
-                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
-                        You don&apos;t have any repositories yet.
-                     </div>
                   ) : (
-                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
-                        Please connect your GitHub account to view repositories.
+                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a] flex flex-col items-center justify-center space-y-4">
+                        <FaGithub className="text-4xl text-white/20" />
+                        <p>Please connect your GitHub account to view repositories.</p>
+                        <Link href="/api/v1/oauth/github" prefetch={false} className="px-6 py-2.5 font-semibold bg-white text-black rounded-lg transition-all hover:bg-gray-200">
+                           Connect GitHub
+                        </Link>
                      </div>
                   )}
 
-                  <div className="my-10 h-px border-t border-white/20" />
+                  <div className="my-10 h-px border-t border-white/10" />
 
                   <div className="mb-10">
-                     <h2 className="text-xs font-semibold mb-3 tracking-widest">GET STARTED WITH OUR BOILERPLATES</h2>
+                     <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/50">GET STARTED WITH OUR BOILERPLATES</h2>
                      <div className="flex flex-col space-y-3">
                         {/* Next.js Boilerplate */}
                         <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
@@ -214,23 +143,7 @@ export default function Dashboard() {
                               </div>
                               <div>
                                  <h3 className="text-[15px] font-semibold text-white">Express.js</h3>
-                                 <p className="text-[13px] text-white/50">Get started with Express.js on Vercel.</p>
-                              </div>
-                           </div>
-                           <button className="px-5 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium transition-colors">
-                              Deploy
-                           </button>
-                        </div>
-
-                        {/* Vite + React Starter */}
-                        <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
-                           <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 rounded-full border border-white/10 bg-linear-to-br from-[#ffcd9a] via-[#f7889e] to-[#a05ce8] flex items-center justify-center shrink-0">
-                                 <svg className="w-5 h-5 text-[#ff8e7e]" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd"></path></svg>
-                              </div>
-                              <div>
-                                 <h3 className="text-[15px] font-semibold text-white">Vite + React Starter</h3>
-                                 <p className="text-[13px] text-white/50">Get started with Vite and React on Vercel.</p>
+                                 <p className="text-[13px] text-white/50">Get started with Express.js.</p>
                               </div>
                            </div>
                            <button className="px-5 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium transition-colors">
@@ -243,114 +156,53 @@ export default function Dashboard() {
 
                {/* Right side: Projects */}
                <div className="flex-1 xl:w-2/5 mt-10 xl:mt-0">
-                  <h2 className="text-xs font-semibold mb-5 tracking-widest">RECENT PROJECTS</h2>
+                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/50">RECENT PROJECTS</h2>
 
-                  <div className="space-y-4">
-                     {/* Project 1 */}
-                     <div className="border border-white/10 rounded-xl p-5 bg-[#0a0a0a] hover:bg-white/5 transition-colors">
-                        <div className="flex items-start justify-between mb-4">
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-black border border-white/20 flex items-center justify-center">
-                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M12 2L22 20H2Z" /></svg>
-                              </div>
-                              <div>
-                                 <h3 className="text-[15px] font-semibold text-white leading-snug">deploify-sgs4</h3>
-                                 <a href="#" className="text-[13px] text-white/50 hover:underline">deploify-sgs4.vercel.app</a>
-                              </div>
-                           </div>
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                                 <FiActivity className="text-[15px]" />
-                              </div>
-                              <div className="text-white/60 hover:text-white transition-colors cursor-pointer">
-                                 <FiMoreHorizontal className="text-xl" />
-                              </div>
-                           </div>
-                        </div>
-
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 mb-3">
-                           <FaGithub className="text-[13px]" />
-                           Ismail-047/deploify
-                        </div>
-
-                        <div>
-                           <p className="text-sm font-semibold text-white mb-0.5">Initial Commit</p>
-                           <p className="text-xs text-white/50 flex items-center gap-1">
-                              Jan 10 on <FiGitBranch className="text-[10px]" /> main
-                           </p>
-                        </div>
+                  {projects.length === 0 ? (
+                     <div className="text-white/40 p-8 text-center border border-white/10 rounded-xl bg-[#0a0a0a]">
+                        You haven&apos;t deployed any projects yet.
                      </div>
-
-                     {/* Project 2 */}
-                     <div className="border border-white/10 rounded-xl p-5 bg-[#0a0a0a] hover:bg-white/5 transition-colors">
-                        <div className="flex items-start justify-between mb-4">
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-black border border-white/20 flex items-center justify-center">
-                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M12 2L22 20H2Z" /></svg>
+                  ) : (
+                     <div className="space-y-4">
+                        {projects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, createdAt: string }) => (
+                           <Link href={`/dashboard/projects/${project.id}`} key={project.id} className="block border border-white/10 rounded-xl p-5 bg-[#0a0a0a] hover:bg-white/5 transition-colors">
+                              <div className="flex items-start justify-between mb-4">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-black border border-white/20 flex items-center justify-center">
+                                       <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M12 2L22 20H2Z" /></svg>
+                                    </div>
+                                    <div>
+                                       <h3 className="text-[15px] font-semibold text-white leading-snug">{project.name}</h3>
+                                       <span className="text-[13px] text-white/50 hover:underline">{project.slug}.yourdomain.com</span>
+                                    </div>
+                                 </div>
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
+                                       <FiActivity className="text-[15px]" />
+                                    </div>
+                                    <div className="text-white/60 hover:text-white transition-colors cursor-pointer">
+                                       <FiMoreHorizontal className="text-xl" />
+                                    </div>
+                                 </div>
                               </div>
+
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 mb-3">
+                                 <FaGithub className="text-[13px]" />
+                                 {project.gitRepoUrl.replace("https://github.com/", "")}
+                              </div>
+
                               <div>
-                                 <h3 className="text-[15px] font-semibold text-white leading-snug">next-auth-v5-mongo</h3>
-                                 <a href="#" className="text-[13px] text-white/50 hover:underline">next-auth-v5-mongo.vercel.app</a>
+                                 {project.isMonorepo && (
+                                    <p className="text-sm font-semibold mb-0.5 text-blue-400">Monorepo</p>
+                                 )}
+                                 <p className="text-xs text-white/50 flex items-center gap-1 mt-1">
+                                    {formatTimeAgo(project.createdAt)} on <FiGitBranch className="text-[10px]" /> {project.gitBranch}
+                                 </p>
                               </div>
-                           </div>
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full border border-[#0070f3]/30 flex items-center justify-center bg-[#0070f3]/10 text-[#0070f3] cursor-pointer">
-                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                              </div>
-                              <div className="text-white/60 hover:text-white transition-colors cursor-pointer">
-                                 <FiMoreHorizontal className="text-xl" />
-                              </div>
-                           </div>
-                        </div>
-
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 mb-3">
-                           <FaGithub className="text-[13px]" />
-                           Ismail-047/next-auth-v5-m...
-                        </div>
-
-                        <div>
-                           <p className="text-sm font-semibold text-white mb-0.5 truncate max-w-[280px]">Fix: Build Error useTransition (request-passowrd-reset)</p>
-                           <p className="text-xs text-white/50 flex items-center gap-1">
-                              Mar 11 on <FiGitBranch className="text-[10px]" /> main
-                           </p>
-                        </div>
+                           </Link>
+                        ))}
                      </div>
-
-                     {/* Project 3 */}
-                     <div className="border border-white/10 rounded-xl p-5 bg-[#0a0a0a] hover:bg-white/5 transition-colors">
-                        <div className="flex items-start justify-between mb-4">
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-black border border-[#0070f3] flex items-center justify-center text-white text-[12px] font-serif font-bold italic">
-                                 M1
-                              </div>
-                              <div>
-                                 <h3 className="text-[15px] font-semibold text-white leading-snug">ismail-portfolio</h3>
-                                 <a href="#" className="text-[13px] text-white/50 hover:underline">themuhammadismail.com</a>
-                              </div>
-                           </div>
-                           <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                                 <FiActivity className="text-[15px]" />
-                              </div>
-                              <div className="text-white/60 hover:text-white transition-colors cursor-pointer">
-                                 <FiMoreHorizontal className="text-xl" />
-                              </div>
-                           </div>
-                        </div>
-
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 mb-3">
-                           <FaGithub className="text-[13px]" />
-                           Ismail-047/portfolio
-                        </div>
-
-                        <div>
-                           <p className="text-sm font-semibold text-white mb-0.5">Updated Resume</p>
-                           <p className="text-xs text-white/50 flex items-center gap-1">
-                              6/25/25 on <FiGitBranch className="text-[10px]" /> main
-                           </p>
-                        </div>
-                     </div>
-                  </div>
+                  )}
                </div>
             </div>
          </main>

@@ -7,11 +7,16 @@ import {
     FiLifeBuoy, FiBook, FiLogOut
 } from "react-icons/fi";
 
-export default function UserDropdown() {
-    const user = {
-        fullName: "John Doe",
-        email: "[EMAIL_ADDRESS]",
-    }
+import Link from "next/link";
+import Image from "next/image";
+
+interface User {
+    fullName: string;
+    email: string;
+    avatarUrl?: string;
+}
+
+export default function UserDropdown({ user }: { user?: User }) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
@@ -52,9 +57,13 @@ export default function UserDropdown() {
                 {/* Avatar Button */}
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className="w-8 h-8 rounded-full border border-white/10 bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center text-white font-bold text-xs ring-2 ring-transparent focus:ring-white/20 outline-none cursor-pointer"
+                    className="w-8 h-8 rounded-full border border-white/10 bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center text-white font-bold text-xs ring-2 ring-transparent focus:ring-white/20 outline-none cursor-pointer overflow-hidden"
                 >
-                    {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                    {user?.avatarUrl ? (
+                        <Image src={user.avatarUrl} alt={user.fullName || 'User'} width={32} height={32} className="w-full h-full object-cover" />
+                    ) : (
+                        user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'
+                    )}
                 </button>
 
                 {/* Dropdown Menu */}
@@ -67,9 +76,9 @@ export default function UserDropdown() {
                             <p className="text-white font-semibold text-[15px] truncate">{user?.fullName || 'User'}</p>
                             <p className="text-white/50 text-[13px] truncate">{user?.email || 'user@example.com'}</p>
                         </div>
-                        <button className="text-white/50 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
+                        <Link href="/settings/account" className="text-white/50 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
                             <FiSettings className="text-lg" />
-                        </button>
+                        </Link>
                     </div>
 
                     {/* Menu Items */}
@@ -80,9 +89,12 @@ export default function UserDropdown() {
                         <MenuItem icon={<FiLifeBuoy />} label="Help" />
                         <MenuItem icon={<FiBook />} label="Docs" />
 
-                        <div className="h-px bg-white/10 my-2 mx-4"></div>
+                        <div className="h-px bg-white/10 mt-3 mb-1 mx-4"></div>
 
                         <MenuItem icon={<FiLogOut />} label="Log Out" onClick={handleLogout} />
+
+                        <div className="h-px bg-white/10 mb-3 mt-1 mx-4"></div>
+
                     </div>
 
                     {/* Pro Upgrade */}
@@ -99,7 +111,7 @@ export default function UserDropdown() {
 
 function MenuItem({ icon, label, onClick }: { icon: React.ReactNode, label: string, onClick?: () => void }) {
     return (
-        <div 
+        <div
             className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group"
             onClick={onClick}
         >
