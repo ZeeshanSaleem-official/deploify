@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
@@ -47,4 +48,26 @@ func (s *UserService) GetUserById(ctx context.Context, id string) (dtos.UserResp
 		IsVerified: user.IsVerified,
 		AvatarUrl:  user.AvatarUrl,
 	}, nil
+}
+
+// GetUserDashboardData retrieves the aggregated dashboard data for the user.
+func (s *UserService) GetUserDashboardData(ctx context.Context, id string) (interface{}, error) {
+	var pgId pgtype.UUID
+	err := pgId.Scan(id)
+	if err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	dataBytes, err := s.repo.GetUserDashboardData(ctx, pgId)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, apperr.NewNotFound("User not found.")
+		}
+		return nil, apperr.NewInternal(err, "Failed to retrieve dashboard data.")
+	}
+
+	// dataBytes is a []byte representing a JSON object. We can unmarshal it into a generic map
+	// or return it as json.RawMessage depending on how we want to serialize it.
+	// We'll return it as a raw message to pass it through directly to the client.
+	return json.RawMessage(dataBytes), nil
 }

@@ -13,6 +13,7 @@ func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 
 	// Apply the middleware specifically to this route
 	r.With(middleware.RequireAuth(envs)).Get("/get-by-id/{id}", h.HandleGetUserById)
+	r.With(middleware.RequireAuth(envs)).Get("/me/dashboard", h.HandleGetUserDashboardData)
 
 	return r
 }
