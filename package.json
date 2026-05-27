@@ -11,6 +11,8 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "axios": "^1.16.1",
+    "cobe": "^2.0.1",
+    "gsap": "^3.15.0",
     "jose": "^6.2.3",
     "next": "15.5.18",
     "react": "19.1.0",
