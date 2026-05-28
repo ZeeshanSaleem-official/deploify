@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
+import EarthSection from "@/components/EarthSection";
 import BrandBanner from "@/components/BrandBanner";
 import StackSupportGrid from "@/components/StackSupportGrid";
 import ShipFlow from "@/components/ShipFlow";
@@ -19,6 +20,7 @@ export default function Home() {
             }}>
             <Header />
             <Hero />
+            <EarthSection />
             <StackSupportGrid />
             <EngineRoom />
             <ShipFlow />

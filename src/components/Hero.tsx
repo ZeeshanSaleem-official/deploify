@@ -4,7 +4,7 @@ import Terminal from "@/components/Terminal";
 export default function Hero() {
     return (
         <section
-            className="relative mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-20 lg:px-8"
+            className="relative mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 sm:pb-32 sm:pt-24 lg:px-8"
             aria-labelledby="hero-heading"
         >
             <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-center">
