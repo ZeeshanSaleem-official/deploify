@@ -562,6 +562,43 @@ func (q *Queries) UpdateUnverifiedUser(ctx context.Context, arg UpdateUnverified
 	return i, err
 }
 
+const updateUserAvatarUrl = `-- name: UpdateUserAvatarUrl :one
+UPDATE users
+SET 
+    "avatarUrl" = $2,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, "fullName", email, "avatarUrl", "createdAt", "updatedAt"
+`
+
+type UpdateUserAvatarUrlParams struct {
+	ID        pgtype.UUID `json:"id"`
+	AvatarUrl pgtype.Text `json:"avatarUrl"`
+}
+
+type UpdateUserAvatarUrlRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	FullName  pgtype.Text        `json:"fullName"`
+	Email     string             `json:"email"`
+	AvatarUrl pgtype.Text        `json:"avatarUrl"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+}
+
+func (q *Queries) UpdateUserAvatarUrl(ctx context.Context, arg UpdateUserAvatarUrlParams) (UpdateUserAvatarUrlRow, error) {
+	row := q.db.QueryRow(ctx, updateUserAvatarUrl, arg.ID, arg.AvatarUrl)
+	var i UpdateUserAvatarUrlRow
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateUserFullName = `-- name: UpdateUserFullName :one
 UPDATE users
 SET 

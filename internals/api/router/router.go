@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/ixismail/backend-deploify/internals/api/handlers"
 	"github.com/ixismail/backend-deploify/internals/api/services"
+	"github.com/ixismail/backend-deploify/internals/config"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/ixismail/backend-deploify/internals/database/repository"
 	"github.com/ixismail/backend-deploify/internals/deployer"
@@ -36,7 +37,7 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	oauthService := services.NewOAuthService(repo, envs)
 	oauthHandler := handlers.NewOAuthHandler(oauthService)
 
-	userService := services.NewUserService(repo)
+	userService := services.NewUserService(repo, config.NewCloudinaryConfig(envs))
 	userHandler := handlers.NewUserHandler(userService)
 
 	// Deployment Engine (shared, thread-safe)

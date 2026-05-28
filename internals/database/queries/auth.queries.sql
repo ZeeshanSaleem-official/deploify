@@ -193,3 +193,11 @@ deleted_sessions AS (
     RETURNING "userId"
 )
 SELECT updated_user.id FROM updated_user;
+
+-- name: UpdateUserAvatarUrl :one
+UPDATE users
+SET 
+    "avatarUrl" = $2,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, "fullName", email, "avatarUrl", "createdAt", "updatedAt";

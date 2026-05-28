@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/bcrypt"
+	"github.com/ixismail/backend-deploify/internals/api/utils/cloudinary"
+	"github.com/ixismail/backend-deploify/internals/config"
 	"github.com/ixismail/backend-deploify/internals/database/repository"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,13 +19,15 @@ import (
 // UserService encapsulates the business logic for
 // user authentication via Email and Password.
 type UserService struct {
-	repo                 *repository.Queries
+	repo       *repository.Queries
+	cloudinary *config.CloudinaryConfig
 }
 
 // NewUserService creates a new instance of UserService.
-func NewUserService(repo *repository.Queries) *UserService {
+func NewUserService(repo *repository.Queries, cloudinaryCfg *config.CloudinaryConfig) *UserService {
 	return &UserService{
-		repo:                 repo,
+		repo:       repo,
+		cloudinary: cloudinaryCfg,
 	}
 }
 
@@ -162,3 +167,41 @@ func (s *UserService) UpdateUserPassword(ctx context.Context, id string, req dto
 
 	return nil
 }
+
+// UpdateUserAvatar uploads the avatar image to Cloudinary and persists the URL.
+func (s *UserService) UpdateUserAvatar(ctx context.Context, id string, file io.Reader, mime string) (dtos.UserResponse, error) {
+	var pgId pgtype.UUID
+	if err := pgId.Scan(id); err != nil {
+		return dtos.UserResponse{}, apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	// Validate MIME type
+	if !cloudinary.IsAllowedMIME(mime) {
+		return dtos.UserResponse{}, apperr.NewBadRequest("Invalid file type. Only JPEG, PNG, WebP, and GIF are allowed.")
+	}
+
+	// Upload to Cloudinary
+	result, err := cloudinary.UploadAvatar(ctx, s.cloudinary, file, id)
+	if err != nil {
+		return dtos.UserResponse{}, apperr.NewInternal(err, "Failed to upload avatar. Please try again.")
+	}
+
+	// Persist the secure URL in the database
+	user, err := s.repo.UpdateUserAvatarUrl(ctx, repository.UpdateUserAvatarUrlParams{
+		ID:        pgId,
+		AvatarUrl: pgtype.Text{String: result.SecureURL, Valid: true},
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dtos.UserResponse{}, apperr.NewNotFound("User not found.")
+		}
+		return dtos.UserResponse{}, apperr.NewInternal(err, "Failed to update avatar URL.")
+	}
+
+	return dtos.UserResponse{
+		ID:        user.ID,
+		FullName:  user.FullName.String,
+		Email:     user.Email,
+		AvatarUrl: user.AvatarUrl,
+	}, nil
+}

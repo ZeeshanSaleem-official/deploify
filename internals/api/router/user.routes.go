@@ -19,6 +19,7 @@ func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 		r.Get("/me/dashboard", h.HandleGetUserDashboardData)
 		r.Patch("/me/full-name", h.HandleUpdateUserFullName)
 		r.Patch("/me/password", h.HandleUpdateUserPassword)
+		r.Patch("/me/avatar", h.HandleUpdateUserAvatar)
 		r.Delete("/me", h.HandleDeleteUser)
 	})
 

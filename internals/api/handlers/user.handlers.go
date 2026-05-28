@@ -8,6 +8,7 @@ import (
 	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/api/utils/cloudinary"
 	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
 	"github.com/ixismail/backend-deploify/internals/api/utils/req"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
@@ -147,4 +148,46 @@ func (h *UserHandler) HandleUpdateUserPassword(w http.ResponseWriter, r *http.Re
 	})
 
 	res.JSON(w, "Password updated successfully. You have been logged out of all devices.", http.StatusOK, nil)
+}
+
+func (h *UserHandler) HandleUpdateUserAvatar(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	// Limit request body to prevent abuse (MaxFileSize + overhead for multipart headers)
+	r.Body = http.MaxBytesReader(w, r.Body, cloudinary.MaxFileSize+1024)
+
+	// Parse multipart form
+	if err := r.ParseMultipartForm(cloudinary.MaxFileSize); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("File too large. Maximum size is 5MB."))
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	file, header, err := r.FormFile("avatar")
+	if err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Avatar file is required."))
+		return
+	}
+	defer file.Close()
+
+	// Validate file size
+	if header.Size > cloudinary.MaxFileSize {
+		res.HandleAPIError(w, apperr.NewBadRequest("File too large. Maximum size is 5MB."))
+		return
+	}
+
+	// Detect MIME type from the file header
+	mime := header.Header.Get("Content-Type")
+
+	user, err := h.service.UpdateUserAvatar(r.Context(), claims.UserID, file, mime)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Avatar updated successfully", http.StatusOK, user)
 }
