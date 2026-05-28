@@ -42,6 +42,11 @@ type Config struct {
 	BitbucketClientID      string
 	BitbucketClientSecret  string
 	BitbucketOAuthRedirect string
+
+	// Cloudinary
+	CloudinaryCloudName string
+	CloudinaryAPIKey    string
+	CloudinaryAPISecret string
 }
 
 func LoadEnv() *Config {
@@ -69,6 +74,9 @@ func LoadEnv() *Config {
 		BitbucketClientID:      mustGet("BITBUCKET_CLIENT_ID"),
 		BitbucketClientSecret:  mustGet("BITBUCKET_CLIENT_SECRET"),
 		BitbucketOAuthRedirect: mustGet("BITBUCKET_OAUTH_REDIRECT"),
+		CloudinaryCloudName:    mustGet("CLOUDINARY_CLOUD_NAME"),
+		CloudinaryAPIKey:       mustGet("CLOUDINARY_API_KEY"),
+		CloudinaryAPISecret:    mustGet("CLOUDINARY_API_SECRET"),
 	}
 }
 
