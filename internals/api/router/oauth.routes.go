@@ -11,7 +11,8 @@ func OauthRoutes(h *handlers.OAuthHandler) *chi.Mux {
 
 	r.Get("/github", h.HandleContinueWithGithub)
 	r.Get("/github/callback", h.HandleContinueWithGithubCallback)
-	r.Get("/github/repos", h.HandleGetGithubRepos)
+	r.Get("/github/repos", h.HandleGetGithubRepos) // kept for backward compat
+	r.Get("/repos", h.HandleGetGithubRepos)          // generic: ?provider=github|gitlab|bitbucket
 
 	r.Get("/gitlab", h.HandleContinueWithGitlab)
 	r.Get("/gitlab/callback", h.HandleContinueWithGitlabCallback)

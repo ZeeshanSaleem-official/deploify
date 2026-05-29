@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/netip"
@@ -245,8 +246,8 @@ func (s *OAuthService) ContinueWithGithub(ctx context.Context, code string, user
 	return sessionToken, nil
 }
 
-// FetchGithubRepos retrieves the list of GitHub repositories for the connected user.
-func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId string) ([]map[string]interface{}, error) {
+// FetchGithubRepos retrieves the latest 5 GitHub repositories for the connected user.
+func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId string) ([]dtos.GitRepositoryResponse, error) {
 	var userID pgtype.UUID
 	if err := userID.Scan(currentUserId); err != nil {
 		return nil, apperr.NewBadRequest("Invalid user ID")
@@ -260,12 +261,13 @@ func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId strin
 		return nil, apperr.NewNotFound("GitHub account is not connected")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user/repos?sort=updated&per_page=100", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user/repos?sort=updated&per_page=5&affiliation=owner", nil)
 	if err != nil {
 		return nil, apperr.NewInternal(err, "Failed to create request")
 	}
 	req.Header.Set("Authorization", "Bearer "+oauthConn.ProviderAccessToken)
 	req.Header.Set("User-Agent", "Deploify")
+	req.Header.Set("Accept", "application/vnd.github+json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -274,15 +276,207 @@ func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId strin
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github api returned status %d", resp.StatusCode)
+		return nil, apperr.NewInternal(fmt.Errorf("github api returned status %d", resp.StatusCode), "Failed to fetch repositories from GitHub")
 	}
 
-	var repos []map[string]interface{}
-	if err := json.NewDecoder(resp.Body).Decode(&repos); err != nil {
+	var ghRepos []dtos.GitHubRepo
+	if err := json.NewDecoder(resp.Body).Decode(&ghRepos); err != nil {
 		return nil, apperr.NewInternal(err, "Failed to parse repositories")
 	}
 
-	return repos, nil
+	result := make([]dtos.GitRepositoryResponse, 0, len(ghRepos))
+	for i := range ghRepos {
+		result = append(result, ghRepos[i].ToResponse())
+	}
+
+	return result, nil
+}
+
+// FetchProviderRepos is a unified method that dispatches to the correct
+// provider-specific repo fetcher based on the provider name.
+func (s *OAuthService) FetchProviderRepos(ctx context.Context, currentUserId string, provider string) ([]dtos.GitRepositoryResponse, error) {
+	switch provider {
+	case "github":
+		return s.FetchGithubRepos(ctx, currentUserId)
+	case "gitlab":
+		return s.FetchGitlabRepos(ctx, currentUserId)
+	case "bitbucket":
+		return s.FetchBitbucketRepos(ctx, currentUserId)
+	default:
+		return nil, apperr.NewBadRequest("Unsupported provider: " + provider)
+	}
+}
+
+// FetchGitlabRepos retrieves the latest 5 GitLab repositories for the connected user.
+func (s *OAuthService) FetchGitlabRepos(ctx context.Context, currentUserId string) ([]dtos.GitRepositoryResponse, error) {
+	var userID pgtype.UUID
+	if err := userID.Scan(currentUserId); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID")
+	}
+
+	oauthConn, err := s.repo.GetUserOAuthConnectionByUserId(ctx, repository.GetUserOAuthConnectionByUserIdParams{
+		UserId:   userID,
+		Provider: "gitlab",
+	})
+	if err != nil {
+		return nil, apperr.NewNotFound("GitLab account is not connected")
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/projects?membership=true&owned=true&order_by=updated_at&sort=desc&per_page=5", nil)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to create request")
+	}
+	req.Header.Set("Authorization", "Bearer "+oauthConn.ProviderAccessToken)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to fetch repositories")
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, apperr.NewInternal(fmt.Errorf("gitlab api returned status %d", resp.StatusCode), "Failed to fetch repositories from GitLab")
+	}
+
+	var glRepos []dtos.GitLabRepo
+	if err := json.NewDecoder(resp.Body).Decode(&glRepos); err != nil {
+		return nil, apperr.NewInternal(err, "Failed to parse repositories")
+	}
+
+	result := make([]dtos.GitRepositoryResponse, 0, len(glRepos))
+	for i := range glRepos {
+		result = append(result, glRepos[i].ToResponse())
+	}
+
+	return result, nil
+}
+
+// FetchBitbucketRepos retrieves the latest 5 Bitbucket repositories for the connected user.
+// It also handles automatic token refresh since Bitbucket tokens expire after ~2 hours.
+func (s *OAuthService) FetchBitbucketRepos(ctx context.Context, currentUserId string) ([]dtos.GitRepositoryResponse, error) {
+	var userID pgtype.UUID
+	if err := userID.Scan(currentUserId); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID")
+	}
+
+	oauthConn, err := s.repo.GetUserOAuthConnectionByUserId(ctx, repository.GetUserOAuthConnectionByUserIdParams{
+		UserId:   userID,
+		Provider: "bitbucket",
+	})
+	if err != nil {
+		return nil, apperr.NewNotFound("Bitbucket account is not connected")
+	}
+
+	// Bitbucket tokens expire after ~2 hours. Use oauth2.TokenSource to auto-refresh.
+	oldToken := &oauth2.Token{
+		AccessToken:  oauthConn.ProviderAccessToken,
+		RefreshToken: oauthConn.ProviderRefreshToken.String,
+		TokenType:    "Bearer",
+	}
+	if oauthConn.ProviderAccessTokenExpiresAt.Valid {
+		oldToken.Expiry = oauthConn.ProviderAccessTokenExpiresAt.Time
+	}
+
+	tokenSource := s.bitbucketOauthConfig.TokenSource(ctx, oldToken)
+	freshToken, err := tokenSource.Token()
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to refresh Bitbucket access token. Please reconnect your Bitbucket account.")
+	}
+
+	// If the token was refreshed, persist the new tokens in the database.
+	if freshToken.AccessToken != oauthConn.ProviderAccessToken {
+		var expiresAt pgtype.Timestamptz
+		if !freshToken.Expiry.IsZero() {
+			expiresAt = pgtype.Timestamptz{Time: freshToken.Expiry, Valid: true}
+		}
+		_, _ = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             oauthConn.ProviderUsername,
+			ProviderAccessToken:          freshToken.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: freshToken.RefreshToken, Valid: freshToken.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+	}
+
+	accessToken := freshToken.AccessToken
+
+	// Step 1: Fetch the user's workspaces
+	// FIXED 1: Point to the new /user/workspaces endpoint
+	workspacesURL := "https://api.bitbucket.org/2.0/user/workspaces?pagelen=1"
+	log.Printf("[Bitbucket Debug] Workspaces Request URL: %s", workspacesURL)
+
+	workspacesReq, err := http.NewRequestWithContext(ctx, "GET", workspacesURL, nil)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to create workspaces request")
+	}
+	workspacesReq.Header.Set("Authorization", "Bearer "+accessToken)
+
+	workspacesResp, err := http.DefaultClient.Do(workspacesReq)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to fetch Bitbucket workspaces")
+	}
+	defer workspacesResp.Body.Close()
+
+	workspacesBodyBytes, _ := io.ReadAll(workspacesResp.Body)
+	log.Printf("[Bitbucket Debug] Workspaces Response Status: %d", workspacesResp.StatusCode)
+	log.Printf("[Bitbucket Debug] Workspaces Response Body: %s", string(workspacesBodyBytes))
+
+	if workspacesResp.StatusCode != http.StatusOK {
+		return nil, apperr.NewInternal(fmt.Errorf("bitbucket workspaces api returned status %d, body: %s", workspacesResp.StatusCode, string(workspacesBodyBytes)), "Failed to fetch workspaces from Bitbucket")
+	}
+
+	var workspacesData dtos.BitbucketWorkspacesResponse
+	if err := json.Unmarshal(workspacesBodyBytes, &workspacesData); err != nil {
+		return nil, apperr.NewInternal(err, "Failed to parse Bitbucket workspaces")
+	}
+
+	if len(workspacesData.Values) == 0 {
+		log.Printf("[Bitbucket Debug] No workspaces found in the response.")
+		return []dtos.GitRepositoryResponse{}, nil
+	}
+
+	// FIXED 2: Access the slug through the newly nested Workspace object
+	workspaceSlug := workspacesData.Values[0].Workspace.Slug
+
+	// Step 2: Fetch repositories for the first workspace
+	apiURL := fmt.Sprintf("https://api.bitbucket.org/2.0/repositories/%s?sort=-updated_on&pagelen=5", workspaceSlug)
+	log.Printf("[Bitbucket Debug] Request URL: %s", apiURL)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to create request")
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to fetch repositories")
+	}
+	defer resp.Body.Close()
+
+	// Read the entire body for logging
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return nil, apperr.NewInternal(readErr, "Failed to read response body")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("[Bitbucket Debug] Response Status: %d", resp.StatusCode)
+		log.Printf("[Bitbucket Debug] Response Body: %s", string(bodyBytes))
+		return nil, apperr.NewInternal(fmt.Errorf("bitbucket api returned status %d, body: %s", resp.StatusCode, string(bodyBytes)), "Failed to fetch repositories from Bitbucket")
+	}
+
+	var bbResp dtos.BitbucketReposResponse
+	if err := json.Unmarshal(bodyBytes, &bbResp); err != nil {
+		return nil, apperr.NewInternal(err, "Failed to parse repositories")
+	}
+
+	result := make([]dtos.GitRepositoryResponse, 0, len(bbResp.Values))
+	for i := range bbResp.Values {
+		result = append(result, bbResp.Values[i].ToResponse())
+	}
+
+	return result, nil
 }
 
 // GetGitlabAuthURL generates the authorization URL for GitLab OAuth2 flow.

@@ -125,13 +125,18 @@ func (h *OAuthHandler) HandleGetGithubRepos(w http.ResponseWriter, r *http.Reque
 	}
 	currentUserId = claims.UserID
 
-	repos, err := h.service.FetchGithubRepos(r.Context(), currentUserId)
+	provider := r.URL.Query().Get("provider")
+	if provider == "" {
+		provider = "github" // default for backward compatibility
+	}
+
+	repos, err := h.service.FetchProviderRepos(r.Context(), currentUserId, provider)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
 	}
 
-	res.JSON(w, "Successfully fetched github repositories", http.StatusOK, repos)
+	res.JSON(w, "Successfully fetched repositories", http.StatusOK, repos)
 }
 
 // HandleContinueWithGitlab initiates the GitLab OAuth2 login flow.
