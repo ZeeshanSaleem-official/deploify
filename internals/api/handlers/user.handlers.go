@@ -183,11 +183,36 @@ func (h *UserHandler) HandleUpdateUserAvatar(w http.ResponseWriter, r *http.Requ
 	// Detect MIME type from the file header
 	mime := header.Header.Get("Content-Type")
 
-	user, err := h.service.UpdateUserAvatar(r.Context(), claims.UserID, file, mime)
+	updatedUser, err := h.service.UpdateUserAvatar(r.Context(), claims.UserID, file, mime)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return
 	}
 
-	res.JSON(w, "Avatar updated successfully", http.StatusOK, user)
+	res.JSON(w, "Avatar updated successfully.", http.StatusOK, map[string]interface{}{
+		"avatarUrl": updatedUser.AvatarUrl,
+	})
+}
+
+// HandleDeleteUserOAuthConnection deletes an OAuth connection for the user
+func (h *UserHandler) HandleDeleteUserOAuthConnection(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	provider := chi.URLParam(r, "provider")
+	if provider == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Provider is required."))
+		return
+	}
+
+	err := h.service.DeleteUserOAuthConnection(r.Context(), claims.UserID, provider)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "OAuth connection deleted successfully.", http.StatusOK, nil)
 }

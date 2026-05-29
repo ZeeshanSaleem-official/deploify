@@ -201,3 +201,7 @@ SET
     "updatedAt" = CURRENT_TIMESTAMP
 WHERE id = $1
 RETURNING id, "fullName", email, "avatarUrl", "createdAt", "updatedAt";
+
+-- name: DeleteUserOAuthConnection :exec
+DELETE FROM "userOauthConnections"
+WHERE "userId" = $1 AND "provider" = $2;

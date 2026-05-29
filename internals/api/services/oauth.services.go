@@ -322,11 +322,43 @@ func (s *OAuthService) FetchGitlabRepos(ctx context.Context, currentUserId strin
 		return nil, apperr.NewNotFound("GitLab account is not connected")
 	}
 
+	// GitLab tokens expire after ~2 hours. Use oauth2.TokenSource to auto-refresh.
+	oldToken := &oauth2.Token{
+		AccessToken:  oauthConn.ProviderAccessToken,
+		RefreshToken: oauthConn.ProviderRefreshToken.String,
+		TokenType:    "Bearer",
+	}
+	if oauthConn.ProviderAccessTokenExpiresAt.Valid {
+		oldToken.Expiry = oauthConn.ProviderAccessTokenExpiresAt.Time
+	}
+
+	tokenSource := s.gitlabOauthConfig.TokenSource(ctx, oldToken)
+	freshToken, err := tokenSource.Token()
+	if err != nil {
+		log.Printf("[GitLab Debug] Token refresh failed for user %s: %v", currentUserId, err)
+		return nil, apperr.NewInternal(err, "Failed to refresh GitLab access token. Please reconnect your GitLab account.")
+	}
+
+	// If the token was refreshed, persist the new tokens in the database.
+	if freshToken.AccessToken != oauthConn.ProviderAccessToken {
+		var expiresAt pgtype.Timestamptz
+		if !freshToken.Expiry.IsZero() {
+			expiresAt = pgtype.Timestamptz{Time: freshToken.Expiry, Valid: true}
+		}
+		_, _ = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             oauthConn.ProviderUsername,
+			ProviderAccessToken:          freshToken.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: freshToken.RefreshToken, Valid: freshToken.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+	}
+
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/projects?membership=true&owned=true&order_by=updated_at&sort=desc&per_page=5", nil)
 	if err != nil {
 		return nil, apperr.NewInternal(err, "Failed to create request")
 	}
-	req.Header.Set("Authorization", "Bearer "+oauthConn.ProviderAccessToken)
+	req.Header.Set("Authorization", "Bearer "+freshToken.AccessToken)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

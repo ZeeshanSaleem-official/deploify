@@ -212,6 +212,21 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const deleteUserOAuthConnection = `-- name: DeleteUserOAuthConnection :exec
+DELETE FROM "userOauthConnections"
+WHERE "userId" = $1 AND "provider" = $2
+`
+
+type DeleteUserOAuthConnectionParams struct {
+	UserId   pgtype.UUID `json:"userId"`
+	Provider string      `json:"provider"`
+}
+
+func (q *Queries) DeleteUserOAuthConnection(ctx context.Context, arg DeleteUserOAuthConnectionParams) error {
+	_, err := q.db.Exec(ctx, deleteUserOAuthConnection, arg.UserId, arg.Provider)
+	return err
+}
+
 const getSessionByToken = `-- name: GetSessionByToken :one
 SELECT 
     s.id AS "sessionId",

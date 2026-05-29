@@ -204,4 +204,22 @@ func (s *UserService) UpdateUserAvatar(ctx context.Context, id string, file io.R
 		Email:     user.Email,
 		AvatarUrl: user.AvatarUrl,
 	}, nil
+}
+
+// DeleteUserOAuthConnection removes a specific OAuth connection for a user
+func (s *UserService) DeleteUserOAuthConnection(ctx context.Context, id string, provider string) error {
+	var pgId pgtype.UUID
+	if err := pgId.Scan(id); err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	err := s.repo.DeleteUserOAuthConnection(ctx, repository.DeleteUserOAuthConnectionParams{
+		UserId:   pgId,
+		Provider: provider,
+	})
+	
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to delete OAuth connection.")
+	}
+	return nil
 }
