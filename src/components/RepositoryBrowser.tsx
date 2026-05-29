@@ -1,13 +1,26 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { FaGithub, FaGitlab, FaBitbucket } from "react-icons/fa";
-import { FiChevronDown, FiSearch } from "react-icons/fi";
+import { FiChevronDown, FiSearch, FiLock, FiGlobe, FiGitBranch, FiLoader } from "react-icons/fi";
+import axiosInstance from "@/lib/axios";
 
 type Connection = {
     provider: string;
     providerUsername: string;
+};
+
+type Repository = {
+    id: number;
+    name: string;
+    fullName: string;
+    private: boolean;
+    htmlUrl: string;
+    description: string;
+    defaultBranch: string;
+    language: string;
+    updatedAt: string;
 };
 
 interface RepositoryBrowserProps {
@@ -15,10 +28,59 @@ interface RepositoryBrowserProps {
 }
 
 const PROVIDERS = [
-    { id: "github", name: "GitHub", icon: FaGithub, connectUrl: "/api/v1/oauth/github" },
-    { id: "gitlab", name: "GitLab", icon: FaGitlab, connectUrl: "/api/v1/oauth/gitlab" },
-    { id: "bitbucket", name: "Bitbucket", icon: FaBitbucket, connectUrl: "/api/v1/oauth/bitbucket" },
+    {
+        id: "github", name: "GitHub", icon: FaGithub,
+        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/github`
+    },
+    {
+        id: "gitlab", name: "GitLab", icon: FaGitlab,
+        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/gitlab`
+    },
+    {
+        id: "bitbucket", name: "Bitbucket", icon: FaBitbucket,
+        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/bitbucket`
+    },
 ];
+
+// Language color map for the dot indicator
+const LANG_COLORS: Record<string, string> = {
+    TypeScript: "#3178c6",
+    JavaScript: "#f1e05a",
+    Python: "#3572A5",
+    Go: "#00ADD8",
+    Rust: "#dea584",
+    Java: "#b07219",
+    Ruby: "#701516",
+    PHP: "#4F5D95",
+    "C#": "#178600",
+    "C++": "#f34b7d",
+    C: "#555555",
+    HTML: "#e34c26",
+    CSS: "#563d7c",
+    Shell: "#89e051",
+    Dart: "#00B4AB",
+    Kotlin: "#A97BFF",
+    Swift: "#F05138",
+    Vue: "#41b883",
+    Svelte: "#ff3e00",
+};
+
+function formatTimeAgo(dateString: string) {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+    if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 30) return `${diffInDays}d ago`;
+
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 export default function RepositoryBrowser({ connections }: RepositoryBrowserProps) {
     // Determine the default selected provider based on connected ones
@@ -29,6 +91,11 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
         connectedProviders.length > 0 ? connectedProviders[0].id : null
     );
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [repos, setRepos] = useState<Repository[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     // Close dropdown on click outside
@@ -42,9 +109,41 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    // Fetch repos when the selected provider changes
+    const fetchRepos = useCallback(async (provider: string) => {
+        setIsLoading(true);
+        setError(null);
+        setRepos([]);
+        try {
+            const res = await axiosInstance.get(`/oauth/repos?provider=${provider}`);
+            setRepos(res.data.data || []);
+        } catch (err: unknown) {
+            if (err && typeof err === "object" && "response" in err) {
+                const axiosErr = err as { response?: { data?: { error?: string } } };
+                setError(axiosErr.response?.data?.error || "Failed to fetch repositories.");
+            } else {
+                setError("Failed to fetch repositories.");
+            }
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (selectedProviderId) {
+            fetchRepos(selectedProviderId);
+        }
+    }, [selectedProviderId, fetchRepos]);
+
     const selectedProvider = PROVIDERS.find(p => p.id === selectedProviderId);
     const selectedConnection = connections.find(c => c.provider === selectedProviderId);
     const SelectedIcon = selectedProvider?.icon || FaGithub;
+
+    // Filter repos by search
+    const filteredRepos = repos.filter(repo =>
+        repo.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        repo.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+    );
 
     return (
         <div className="w-full">
@@ -104,6 +203,7 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
                                                 onClick={() => {
                                                     setSelectedProviderId(provider.id);
                                                     setIsDropdownOpen(false);
+                                                    setSearchQuery("");
                                                 }}
                                                 className={`w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors text-left ${selectedProviderId === provider.id ? 'bg-white/5' : ''}`}
                                             >
@@ -153,15 +253,94 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
                             <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
                             <input
                                 type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder={`Search ${selectedProvider?.name || ''} repositories...`}
                                 className="w-full pl-10 pr-4 py-2.5 bg-[#0a0a0a] border border-white/10 rounded-lg text-sm outline-none focus:border-white/30 transition-colors placeholder:text-white/30 text-white"
                             />
                         </div>
                     </div>
 
-                    {/* Repositories List Placeholder */}
-                    <div className="border border-white/10 rounded-xl overflow-hidden bg-white/3 p-8 text-center text-white/40 mb-6 min-h-72 flex flex-col justify-center items-center">
-                        Repositories fetching logic for {selectedProvider?.name} goes here...
+                    {/* Repositories List */}
+                    <div className="border border-white/10 rounded-xl overflow-hidden bg-[#0a0a0a] mb-6 min-h-72">
+                        {isLoading ? (
+                            <div className="flex flex-col items-center justify-center py-16 text-white/40 gap-3">
+                                <FiLoader className="text-2xl animate-spin" />
+                                <p className="text-sm">Fetching repositories...</p>
+                            </div>
+                        ) : error ? (
+                            <div className="flex flex-col items-center justify-center py-16 text-white/40 gap-3">
+                                <p className="text-sm text-red-400/80">{error}</p>
+                                <button
+                                    onClick={() => selectedProviderId && fetchRepos(selectedProviderId)}
+                                    className="text-xs text-white/50 hover:text-white transition-colors underline underline-offset-2"
+                                >
+                                    Try again
+                                </button>
+                            </div>
+                        ) : filteredRepos.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-16 text-white/40 gap-2">
+                                <p className="text-sm">
+                                    {searchQuery
+                                        ? "No repositories match your search."
+                                        : "No repositories found."}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="divide-y divide-white/6">
+                                {filteredRepos.map((repo) => (
+                                    <div
+                                        key={repo.id}
+                                        className="flex items-center justify-between px-5 py-4 hover:bg-white/3 transition-colors group"
+                                    >
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <span className="text-[15px] font-semibold text-white truncate">
+                                                    {repo.name}
+                                                </span>
+                                                {repo.private ? (
+                                                    <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-white/5 border border-white/10 rounded-full text-white/50">
+                                                        <FiLock className="text-[9px]" />
+                                                        Private
+                                                    </span>
+                                                ) : (
+                                                    <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-white/5 border border-white/10 rounded-full text-white/50">
+                                                        <FiGlobe className="text-[9px]" />
+                                                        Public
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-3 text-xs text-white/40">
+                                                {repo.language && (
+                                                    <span className="flex items-center gap-1.5">
+                                                        <span
+                                                            className="w-2.5 h-2.5 rounded-full inline-block"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    LANG_COLORS[repo.language] || "#8b949e",
+                                                            }}
+                                                        />
+                                                        {repo.language}
+                                                    </span>
+                                                )}
+                                                <span className="flex items-center gap-1">
+                                                    <FiGitBranch className="text-[11px]" />
+                                                    {repo.defaultBranch}
+                                                </span>
+                                                <span>{formatTimeAgo(repo.updatedAt)}</span>
+                                            </div>
+                                        </div>
+
+                                        <Link
+                                            href={`/dashboard/new?repoUrl=${encodeURIComponent(repo.htmlUrl)}`}
+                                            className="ml-4 px-4 py-1.5 bg-white text-black text-[13px] font-semibold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-200 shrink-0"
+                                        >
+                                            Import
+                                        </Link>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                 </>
