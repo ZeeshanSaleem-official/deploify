@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import VerifyEmailForm from "@/components/VerifyEmailForm";
+import AuthHeader from "@/components/AuthHeader";
 
 export const metadata: Metadata = {
    title: "Verify Email",
@@ -9,16 +10,19 @@ export const metadata: Metadata = {
 
 export default function VerifyEmailPage() {
    return (
-      <>
+      <div
+         style={{
+            backgroundImage: "url(/bg-auth.webp)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundAttachment: "fixed"
+         }}
+         className="min-h-screen"
+      >
+         <AuthHeader />
          <main
-            className="min-h-screen flex items-center justify-center bg-black text-gray-100 p-6"
+            className="min-h-screen flex items-center justify-center text-gray-100 p-6"
             role="main"
-            style={{
-               backgroundImage: "url(/bg-auth.webp)",
-               backgroundSize: "cover",
-               backgroundPosition: "center",
-               backgroundAttachment: "fixed"
-            }}
          >
             <section className="theme-animation max-w-md w-full text-center border border-gray-600 rounded-2xl shadow-xl p-8">
 
@@ -47,6 +51,6 @@ export default function VerifyEmailPage() {
 
             </section>
          </main>
-      </>
+      </div>
    );
 }

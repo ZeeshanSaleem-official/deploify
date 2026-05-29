@@ -1,18 +1,22 @@
 import Link from "next/link";
 import LoginForm from "@/components/LoginForm";
+import AuthHeader from "@/components/AuthHeader";
 
 export default function LoginPage() {
    return (
-      <>
+      <div
+         style={{
+            backgroundImage: "url(/bg-auth.webp)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundAttachment: "fixed"
+         }}
+         className="min-h-screen"
+      >
+         <AuthHeader />
          <main
-            className="min-h-screen flex items-center justify-center bg-black text-gray-100 p-6"
+            className="min-h-screen flex items-center justify-center text-gray-100 p-6"
             role="main"
-            style={{
-               backgroundImage: "url(/bg-auth.webp)",
-               backgroundSize: "cover",
-               backgroundPosition: "center",
-               backgroundAttachment: "fixed"
-            }}
          >
             <section className="theme-animation max-w-md w-full border border-gray-600 rounded-2xl shadow-xl p-8">
 
@@ -67,6 +71,6 @@ export default function LoginPage() {
 
             </section>
          </main>
-      </>
+      </div>
    );
 }

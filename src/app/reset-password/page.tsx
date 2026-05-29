@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ResetPasswordForm from "@/components/ResetPasswordForm";
+import AuthHeader from "@/components/AuthHeader";
 
 export const metadata: Metadata = {
    title: "Reset Password",
@@ -10,9 +11,18 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
    return (
-      <>
+      <div
+         style={{
+            backgroundImage: "url(/bg-auth.webp)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundAttachment: "fixed"
+         }}
+         className="min-h-screen"
+      >
+         <AuthHeader />
          <main
-            className="min-h-screen flex items-center justify-center bg-black text-gray-100 p-6"
+            className="min-h-screen flex items-center justify-center text-gray-100 p-6"
             role="main"
             style={{
                backgroundImage: "url(/bg-auth.webp)",
@@ -66,6 +76,6 @@ export default function ResetPasswordPage() {
 
             </section>
          </main>
-      </>
+      </div>
    );
 }
