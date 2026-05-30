@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+.github
+.air.toml
+tmp
+api.exe
+Dockerfile
+docker-compose*
+README.md
