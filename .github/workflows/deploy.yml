@@ -37,6 +37,8 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/deploify-app
+            # Authenticate with GHCR to pull private images
+            echo ${{ secrets.GHCR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             # Securely generate backend.env from GitHub Secrets
             cat <<EOF > backend.env
             
