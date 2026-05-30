@@ -7,11 +7,14 @@ import (
 )
 
 func NewGitlabOAuth(e *env.Config) *oauth2.Config {
+	endpoint := gitlab.Endpoint
+	endpoint.AuthStyle = oauth2.AuthStyleInParams
+
 	return &oauth2.Config{
 		ClientID:     e.GitlabClientID,
 		ClientSecret: e.GitlabClientSecret,
 		RedirectURL:  e.GitlabOAuthRedirect,
 		Scopes:       []string{"read_user", "read_api", "read_repository"},
-		Endpoint:     gitlab.Endpoint,
+		Endpoint:     endpoint,
 	}
 }
