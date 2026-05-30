@@ -56,24 +56,31 @@ func LoadEnv() *Config {
 	}
 
 	return &Config{
+		Port:              getOrDefault("PORT", "8080"),
 		Environment:       getOrDefault("ENVIRONMENT", "prod"),
 		FrontendBaseUrl:   mustGet("FRONTEND_BASE_URL"),
-		Port:              getOrDefault("PORT", "8080"),
-		DatabaseUrl:       mustGet("DATABASE_URL"),
+		
+		JWTSecret:  		 mustGet("JWT_SECRET"),
+		AllowedOrigins:    strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
+
 		RedisUrl:          mustGet("REDIS_URL"),
+		DatabaseUrl:       mustGet("DATABASE_URL"),
+
 		ResendApiKey:      mustGet("RESEND_API_KEY"),
 		ResendSenderEmail: mustGet("RESEND_SENDER_EMAIL"),
-		AllowedOrigins: strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
-		JWTSecret:  mustGet("JWT_SECRET"),
-		GithubClientID:      mustGet("GITHUB_CLIENT_ID"),
-		GithubClientSecret:  mustGet("GITHUB_CLIENT_SECRET"),
-		GithubOAuthRedirect: mustGet("GITHUB_OAUTH_REDIRECT"),
-		GitlabClientID:      mustGet("GITLAB_CLIENT_ID"),
-		GitlabClientSecret:  mustGet("GITLAB_CLIENT_SECRET"),
-		GitlabOAuthRedirect: mustGet("GITLAB_OAUTH_REDIRECT"),
-		BitbucketClientID:      mustGet("BITBUCKET_CLIENT_ID"),
-		BitbucketClientSecret:  mustGet("BITBUCKET_CLIENT_SECRET"),
-		BitbucketOAuthRedirect: mustGet("BITBUCKET_OAUTH_REDIRECT"),
+
+		GithubClientID:      mustGet("CLIENT_ID_GITHUB"),
+		GithubClientSecret:  mustGet("CLIENT_SECRET_GITHUB"),
+		GithubOAuthRedirect: mustGet("OAUTH_REDIRECT_GITHUB"),
+
+		GitlabClientID:      mustGet("CLIENT_ID_GITLAB"),
+		GitlabClientSecret:  mustGet("CLIENT_SECRET_GITLAB"),
+		GitlabOAuthRedirect: mustGet("OAUTH_REDIRECT_GITLAB"),
+
+		BitbucketClientID:      mustGet("CLIENT_ID_BITBUCKET"),
+		BitbucketClientSecret:  mustGet("CLIENT_SECRET_BITBUCKET"),
+		BitbucketOAuthRedirect: mustGet("OAUTH_REDIRECT_BITBUCKET"),
+
 		CloudinaryCloudName:    mustGet("CLOUDINARY_CLOUD_NAME"),
 		CloudinaryAPIKey:       mustGet("CLOUDINARY_API_KEY"),
 		CloudinaryAPISecret:    mustGet("CLOUDINARY_API_SECRET"),
