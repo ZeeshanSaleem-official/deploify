@@ -51,6 +51,7 @@ jobs:
             DATABASE_URL=${{ secrets.DATABASE_URL }}
 
             JWT_SECRET=${{ secrets.JWT_SECRET }}
+            COOKIE_DOMAIN=${{ secrets.COOKIE_DOMAIN }}
             
             RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
             RESEND_SENDER_EMAIL=${{ secrets.RESEND_SENDER_EMAIL }}

@@ -13,6 +13,7 @@ type Config struct {
 	Port              string
 	FrontendBaseUrl   string
 	Environment       string
+	CookieDomain      string
 
 	// Database
 	DatabaseUrl       string
@@ -59,6 +60,7 @@ func LoadEnv() *Config {
 		Port:              getOrDefault("PORT", "8080"),
 		Environment:       getOrDefault("ENVIRONMENT", "prod"),
 		FrontendBaseUrl:   mustGet("FRONTEND_BASE_URL"),
+		CookieDomain:      getOrDefault("COOKIE_DOMAIN", ""),
 		
 		JWTSecret:  		 mustGet("JWT_SECRET"),
 		AllowedOrigins:    strings.Split(mustGet("ALLOWED_ORIGINS"), ","),

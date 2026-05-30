@@ -13,18 +13,21 @@ import (
 	"github.com/ixismail/backend-deploify/internals/api/utils/req"
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
 	"github.com/ixismail/backend-deploify/internals/api/utils/validator"
+	"github.com/ixismail/backend-deploify/internals/config/env"
 )
 
 // AuthHandler manages the HTTP requests related to user authentication via Email and Password.
 // It interfaces with the AuthService to perform the underlying business logic.
 type UserHandler struct {
 	service *services.UserService
+	envs    *env.Config
 }
 
-// NewAuthHandler creates a new instance of AuthHandler with the provided AuthService.
-func NewUserHandler(service *services.UserService) *UserHandler {
+// NewUserHandler creates a new instance of UserHandler.
+func NewUserHandler(service *services.UserService, envs *env.Config) *UserHandler {
 	return &UserHandler{
 		service: service,
+		envs:    envs,
 	}
 }
 
@@ -109,6 +112,9 @@ func (h *UserHandler) HandleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
+		Secure:   h.envs.Environment == "prod",
+		Domain:   h.envs.CookieDomain,
+		SameSite: http.SameSiteLaxMode,
 	})
 
 	res.JSON(w, "User account deleted successfully", http.StatusOK, nil)
@@ -145,6 +151,9 @@ func (h *UserHandler) HandleUpdateUserPassword(w http.ResponseWriter, r *http.Re
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
+		Secure:   h.envs.Environment == "prod",
+		Domain:   h.envs.CookieDomain,
+		SameSite: http.SameSiteLaxMode,
 	})
 
 	res.JSON(w, "Password updated successfully. You have been logged out of all devices.", http.StatusOK, nil)

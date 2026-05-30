@@ -38,7 +38,7 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	oauthHandler := handlers.NewOAuthHandler(oauthService)
 
 	userService := services.NewUserService(repo, config.NewCloudinaryConfig(envs))
-	userHandler := handlers.NewUserHandler(userService)
+	userHandler := handlers.NewUserHandler(userService, envs)
 
 	// Deployment Engine (shared, thread-safe)
 	engine := deployer.NewEngine(repo)

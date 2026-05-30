@@ -39,6 +39,7 @@ func (h *OAuthHandler) HandleContinueWithGithub(w http.ResponseWriter, r *http.R
 		Expires:  time.Now().Add(5 * time.Minute),
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
@@ -100,6 +101,7 @@ func (h *OAuthHandler) HandleContinueWithGithubCallback(w http.ResponseWriter, r
 		Expires:  time.Now().Add(7 * 24 * time.Hour), 
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
@@ -153,6 +155,7 @@ func (h *OAuthHandler) HandleContinueWithGitlab(w http.ResponseWriter, r *http.R
 		Expires:  time.Now().Add(5 * time.Minute),
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
@@ -212,6 +215,7 @@ func (h *OAuthHandler) HandleContinueWithGitlabCallback(w http.ResponseWriter, r
 		Expires:  time.Now().Add(7 * 24 * time.Hour),
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
@@ -233,6 +237,7 @@ func (h *OAuthHandler) HandleContinueWithBitbucket(w http.ResponseWriter, r *htt
 		Expires:  time.Now().Add(5 * time.Minute),
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
@@ -292,6 +297,7 @@ func (h *OAuthHandler) HandleContinueWithBitbucketCallback(w http.ResponseWriter
 		Expires:  time.Now().Add(7 * 24 * time.Hour),
 		HttpOnly: true,
 		Secure:   h.service.Envs.Environment == "prod",
+		Domain:   h.service.Envs.CookieDomain,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 	})
