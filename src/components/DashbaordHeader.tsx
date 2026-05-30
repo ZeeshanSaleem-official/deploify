@@ -2,7 +2,13 @@ import NotificationBell from "./NotificationBell";
 import PageIndicator from "./PageIndicator";
 import UserDropdown from "./UserDropdown";
 
-export default function DashbaordHeader({ user }: { user?: any }) {
+interface User {
+    fullName: string;
+    email: string;
+    avatarUrl?: string;
+}
+
+export default function DashbaordHeader({ user }: { user?: User }) {
     return (
         <header className="mb-6 pt-5 pb-3 px-6 border-b border-white/15 flex justify-between items-center">
 

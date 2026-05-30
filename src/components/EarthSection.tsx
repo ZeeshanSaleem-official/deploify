@@ -24,7 +24,7 @@ const EarthSection = () => {
           </h2>
 
           <p className="my-5 max-w-lg text-base leading-relaxed text-neutral-400">
-            Transform your server into a powerful deployment engine. Push your code once, and we"ll instantly build, secure, and serve your application to users across the globe.
+            Transform your server into a powerful deployment engine. Push your code once, and we&apos;ll instantly build, secure, and serve your application to users across the globe.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-lg text-white">

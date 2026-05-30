@@ -60,8 +60,9 @@ export default function OAuthAccountsSettings() {
                await axiosInstance.delete(`/users/me/oauth/${provider}`);
                toast.success(`Successfully disconnected ${providerName}.`);
                setConnections(prev => prev.filter(c => c.provider !== provider));
-            } catch (error: any) {
-               const msg = error.response?.data?.message || error.response?.data?.error || `Failed to disconnect ${providerName}.`;
+            } catch (error: unknown) {
+               const err = error as { response?: { data?: { message?: string; error?: string } } };
+               const msg = err.response?.data?.message || err.response?.data?.error || `Failed to disconnect ${providerName}.`;
                toast.error(msg);
             }
          }
