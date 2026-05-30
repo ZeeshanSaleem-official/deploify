@@ -1,0 +1,71 @@
+name: Deploy Backend to VPS
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/ixismail/backend-deploify:latest
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_IP }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/deploify-app
+            # Securely generate backend.env from GitHub Secrets
+            cat <<EOF > backend.env
+            
+            PORT=8080
+            ENVIRONMENT=${{ secrets.ENVIRONMENT }}
+            
+            REDIS_URL=${{ secrets.REDIS_URL }}
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+
+            JWT_SECRET=${{ secrets.JWT_SECRET }}
+            
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            RESEND_SENDER_EMAIL=${{ secrets.RESEND_SENDER_EMAIL }}
+            
+            CLIENT_ID_GITHUB=${{ secrets.CLIENT_ID_GITHUB }}
+            CLIENT_SECRET_GITHUB=${{ secrets.CLIENT_SECRET_GITHUB }}
+            OAUTH_REDIRECT_GITHUB=${{ secrets.OAUTH_REDIRECT_GITHUB }}
+            
+            CLIENT_ID_GITLAB=${{ secrets.CLIENT_ID_GITLAB }}
+            CLIENT_SECRET_GITLAB=${{ secrets.CLIENT_SECRET_GITLAB }}
+            OAUTH_REDIRECT_GITLAB=${{ secrets.OAUTH_REDIRECT_GITLAB }}
+            
+            CLIENT_ID_BITBUCKET=${{ secrets.CLIENT_ID_BITBUCKET }}
+            CLIENT_SECRET_BITBUCKET=${{ secrets.CLIENT_SECRET_BITBUCKET }}
+            OAUTH_REDIRECT_BITBUCKET=${{ secrets.OAUTH_REDIRECT_BITBUCKET }}
+            
+            CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }}
+            CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+            CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+            EOF
+            docker compose pull
+            docker compose up -d
