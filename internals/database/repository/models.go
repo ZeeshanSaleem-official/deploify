@@ -192,6 +192,7 @@ type Project struct {
 	IsActive    bool               `json:"isActive"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
+	IsFavorite  bool               `json:"isFavorite"`
 }
 
 type ProjectDomain struct {

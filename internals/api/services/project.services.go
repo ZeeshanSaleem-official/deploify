@@ -231,6 +231,7 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		GitBranch:   project.GitBranch,
 		GitProvider: project.GitProvider.String,
 		IsMonorepo:  project.IsMonorepo,
+		IsFavorite:  project.IsFavorite,
 		Description: project.Description.String,
 		Services:    serviceResponses,
 		CreatedAt:   project.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
@@ -279,6 +280,7 @@ func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dto
 		GitBranch:   project.GitBranch,
 		GitProvider: project.GitProvider.String,
 		IsMonorepo:  project.IsMonorepo,
+		IsFavorite:  project.IsFavorite,
 		Description: project.Description.String,
 		Services:    svcResponses,
 		CreatedAt:   project.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
@@ -311,6 +313,7 @@ func (s *ProjectService) ListProjects(ctx context.Context, userID string, limit,
 			GitBranch:   p.GitBranch,
 			GitProvider: p.GitProvider.String,
 			IsMonorepo:  p.IsMonorepo,
+			IsFavorite:  p.IsFavorite,
 			Description: p.Description.String,
 			CreatedAt:   p.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
 		})
@@ -403,6 +406,7 @@ func (s *ProjectService) UpdateProjectName(ctx context.Context, userID string, p
 		GitBranch:   updatedProject.GitBranch,
 		GitProvider: updatedProject.GitProvider.String,
 		IsMonorepo:  updatedProject.IsMonorepo,
+		IsFavorite:  updatedProject.IsFavorite,
 		Description: updatedProject.Description.String,
 		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
 	}, nil
@@ -450,6 +454,52 @@ func (s *ProjectService) UpdateProjectSlug(ctx context.Context, userID string, p
 		GitBranch:   updatedProject.GitBranch,
 		GitProvider: updatedProject.GitProvider.String,
 		IsMonorepo:  updatedProject.IsMonorepo,
+		IsFavorite:  updatedProject.IsFavorite,
+		Description: updatedProject.Description.String,
+		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+// ToggleProjectFavorite toggles the favorite status of a project.
+func (s *ProjectService) ToggleProjectFavorite(ctx context.Context, userID string, projectID string, isFavorite bool) (*dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	var pgProjectID pgtype.UUID
+	if err := pgProjectID.Scan(projectID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Project not found.")
+	}
+
+	if project.UserId != pgUserID {
+		return nil, apperr.NewForbidden("You do not have permission to modify this project.")
+	}
+
+	updatedProject, err := s.repo.ToggleProjectFavorite(ctx, repository.ToggleProjectFavoriteParams{
+		ID:         pgProjectID,
+		IsFavorite: isFavorite,
+	})
+	if err != nil {
+		log.Printf("ERROR: Failed to toggle project favorite: %v", err)
+		return nil, apperr.NewInternal(err, "Failed to toggle project favorite.")
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          updatedProject.ID.String(),
+		Name:        updatedProject.Name,
+		Slug:        updatedProject.Slug,
+		GitRepoUrl:  updatedProject.GitRepoUrl,
+		GitBranch:   updatedProject.GitBranch,
+		GitProvider: updatedProject.GitProvider.String,
+		IsMonorepo:  updatedProject.IsMonorepo,
+		IsFavorite:  updatedProject.IsFavorite,
 		Description: updatedProject.Description.String,
 		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
 	}, nil

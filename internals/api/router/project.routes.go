@@ -32,6 +32,9 @@ func ProjectRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 
 		// Update project slug
 		r.Patch("/{projectId}/slug", h.HandleUpdateProjectSlug)
+
+		// Toggle project favorite
+		r.Patch("/{projectId}/favorite", h.HandleToggleProjectFavorite)
 	})
 
 	return r

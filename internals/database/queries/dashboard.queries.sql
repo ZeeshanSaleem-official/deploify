@@ -25,6 +25,7 @@ SELECT
                 'gitRepoUrl', p."gitRepoUrl",
                 'gitBranch', p."gitBranch",
                 'isMonorepo', p."isMonorepo",
+                'isFavorite', p."isFavorite",
                 'createdAt', p."createdAt"
             ))
             FROM (

@@ -169,7 +169,7 @@ INSERT INTO "projects" (
     "userId", "name", "slug", "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", "description"
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8
-) RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt"
+) RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite"
 `
 
 type CreateProjectParams struct {
@@ -211,6 +211,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsFavorite,
 	)
 	return i, err
 }
@@ -405,7 +406,7 @@ func (q *Queries) GetNextDeploymentNumber(ctx context.Context, serviceid pgtype.
 }
 
 const getProjectById = `-- name: GetProjectById :one
-SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt" FROM "projects" WHERE "id" = $1
+SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects" WHERE "id" = $1
 `
 
 func (q *Queries) GetProjectById(ctx context.Context, id pgtype.UUID) (Project, error) {
@@ -424,12 +425,13 @@ func (q *Queries) GetProjectById(ctx context.Context, id pgtype.UUID) (Project, 
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsFavorite,
 	)
 	return i, err
 }
 
 const getProjectBySlug = `-- name: GetProjectBySlug :one
-SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt" FROM "projects" WHERE "slug" = $1
+SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects" WHERE "slug" = $1
 `
 
 func (q *Queries) GetProjectBySlug(ctx context.Context, slug string) (Project, error) {
@@ -448,6 +450,7 @@ func (q *Queries) GetProjectBySlug(ctx context.Context, slug string) (Project, e
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsFavorite,
 	)
 	return i, err
 }
@@ -807,7 +810,7 @@ func (q *Queries) ListEnvVarsByServiceId(ctx context.Context, arg ListEnvVarsByS
 }
 
 const listProjectsByUserId = `-- name: ListProjectsByUserId :many
-SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt" FROM "projects"
+SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects"
 WHERE "userId" = $1 AND "isActive" = TRUE
 ORDER BY "createdAt" DESC
 LIMIT $2 OFFSET $3
@@ -841,6 +844,7 @@ func (q *Queries) ListProjectsByUserId(ctx context.Context, arg ListProjectsByUs
 			&i.IsActive,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.IsFavorite,
 		); err != nil {
 			return nil, err
 		}
@@ -912,6 +916,41 @@ type SetServiceProductionDeploymentParams struct {
 func (q *Queries) SetServiceProductionDeployment(ctx context.Context, arg SetServiceProductionDeploymentParams) error {
 	_, err := q.db.Exec(ctx, setServiceProductionDeployment, arg.ID, arg.ProductionDeploymentId)
 	return err
+}
+
+const toggleProjectFavorite = `-- name: ToggleProjectFavorite :one
+UPDATE "projects"
+SET
+    "isFavorite" = $2,
+    "updatedAt" = NOW()
+WHERE "id" = $1
+RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite"
+`
+
+type ToggleProjectFavoriteParams struct {
+	ID         pgtype.UUID `json:"id"`
+	IsFavorite bool        `json:"isFavorite"`
+}
+
+func (q *Queries) ToggleProjectFavorite(ctx context.Context, arg ToggleProjectFavoriteParams) (Project, error) {
+	row := q.db.QueryRow(ctx, toggleProjectFavorite, arg.ID, arg.IsFavorite)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.UserId,
+		&i.Name,
+		&i.Slug,
+		&i.GitRepoUrl,
+		&i.GitBranch,
+		&i.GitProvider,
+		&i.IsMonorepo,
+		&i.Description,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IsFavorite,
+	)
+	return i, err
 }
 
 const updateDeploymentFailed = `-- name: UpdateDeploymentFailed :exec
@@ -1065,7 +1104,7 @@ SET
     "description" = COALESCE($5, "description"),
     "updatedAt" = NOW()
 WHERE "id" = $1
-RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt"
+RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite"
 `
 
 type UpdateProjectParams struct {
@@ -1098,6 +1137,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsFavorite,
 	)
 	return i, err
 }
@@ -1108,7 +1148,7 @@ SET
     "slug" = $2,
     "updatedAt" = NOW()
 WHERE "id" = $1
-RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt"
+RETURNING id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite"
 `
 
 type UpdateProjectSlugParams struct {
@@ -1132,6 +1172,7 @@ func (q *Queries) UpdateProjectSlug(ctx context.Context, arg UpdateProjectSlugPa
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsFavorite,
 	)
 	return i, err
 }

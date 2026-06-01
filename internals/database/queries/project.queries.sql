@@ -35,6 +35,14 @@ RETURNING *;
 -- name: DeleteProject :exec
 DELETE FROM "projects" WHERE "id" = $1;
 
+-- name: ToggleProjectFavorite :one
+UPDATE "projects"
+SET
+    "isFavorite" = $2,
+    "updatedAt" = NOW()
+WHERE "id" = $1
+RETURNING *;
+
 -- name: UpdateProjectSlug :one
 UPDATE "projects"
 SET

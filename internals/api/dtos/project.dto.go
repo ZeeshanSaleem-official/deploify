@@ -60,6 +60,10 @@ type UpdateProjectSlugRequest struct {
 	Slug string `json:"slug" validate:"required,min=1,max=255"`
 }
 
+type ToggleProjectFavoriteRequest struct {
+	IsFavorite bool `json:"isFavorite"`
+}
+
 // ── Response DTOs ──
 
 type ProjectResponse struct {
@@ -70,6 +74,7 @@ type ProjectResponse struct {
 	GitBranch   string            `json:"gitBranch"`
 	GitProvider string            `json:"gitProvider"`
 	IsMonorepo  bool              `json:"isMonorepo"`
+	IsFavorite  bool              `json:"isFavorite"`
 	Description string            `json:"description"`
 	Services    []ServiceResponse `json:"services"`
 	CreatedAt   string            `json:"createdAt"`

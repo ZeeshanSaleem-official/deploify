@@ -38,10 +38,11 @@ SELECT
                 'gitRepoUrl', p."gitRepoUrl",
                 'gitBranch', p."gitBranch",
                 'isMonorepo', p."isMonorepo",
+                'isFavorite', p."isFavorite",
                 'createdAt', p."createdAt"
             ))
             FROM (
-                SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt" FROM "projects" p2
+                SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects" p2
                 WHERE p2."userId" = u.id
                 ORDER BY p2."createdAt" DESC
                 LIMIT 5

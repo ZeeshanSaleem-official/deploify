@@ -166,6 +166,42 @@ func (h *ProjectHandler) HandleUpdateProjectSlug(w http.ResponseWriter, r *http.
 	res.JSON(w, "Project slug updated successfully.", http.StatusOK, result)
 }
 
+// HandleToggleProjectFavorite toggles a project's favorite status.
+// PATCH /api/v1/projects/{projectId}/favorite
+func (h *ProjectHandler) HandleToggleProjectFavorite(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	r.Body = http.MaxBytesReader(w, r.Body, config.MaxRequestBodySize)
+
+	var reqDto dtos.ToggleProjectFavoriteRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	result, err := h.service.ToggleProjectFavorite(r.Context(), claims.UserID, projectID, reqDto.IsFavorite)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	statusMsg := "Project removed from favorites."
+	if reqDto.IsFavorite {
+		statusMsg = "Project added to favorites."
+	}
+	res.JSON(w, statusMsg, http.StatusOK, result)
+}
+
 // HandleListProjects returns a paginated list of projects for the authenticated user.
 // GET /api/v1/projects?limit=10&offset=0
 func (h *ProjectHandler) HandleListProjects(w http.ResponseWriter, r *http.Request) {
