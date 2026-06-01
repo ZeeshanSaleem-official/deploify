@@ -40,13 +40,13 @@ export default function ProjectCard({ project }: { project: Project }) {
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M12 2L22 20H2Z" /></svg>
                </div>
                <div>
-                  <Link href={`/dashboard/projects/${project.id}`} className="hover:underline">
+                  <Link href={`/dashboard/projects/${project.slug}`} className="hover:underline">
                      <h3 className="text-[15px] font-semibold text-white leading-snug">{project.name}</h3>
                   </Link>
                   <span className="text-[13px] text-white/50 hover:underline">{project.slug}</span>
                </div>
             </div>
-            <ProjectOptionsDropdown projectId={project.id} isFavorite={project.isFavorite} />
+            <ProjectOptionsDropdown projectId={project.id} projectSlug={project.slug} isFavorite={project.isFavorite} />
          </div>
 
          <Link href={project.gitRepoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 hover:bg-white/10 transition-colors mb-3">

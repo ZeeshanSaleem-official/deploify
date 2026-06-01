@@ -7,7 +7,7 @@ import { FiMoreHorizontal, FiStar, FiEye, FiList, FiGlobe, FiSettings } from "re
 import { toggleProjectFavorite } from "@/actions/update_project";
 import { toast } from "sonner";
 
-export default function ProjectOptionsDropdown({ projectId, isFavorite }: { projectId: string, isFavorite: boolean }) {
+export default function ProjectOptionsDropdown({ projectId, projectSlug, isFavorite }: { projectId: string, projectSlug: string, isFavorite: boolean }) {
    const [isOpen, setIsOpen] = useState(false);
    const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -64,7 +64,7 @@ export default function ProjectOptionsDropdown({ projectId, isFavorite }: { proj
                <FiStar className={`text-[15px] ${isFavorite ? "text-yellow-400 fill-yellow-400" : "text-white/60"}`} />
             </button>
 
-            <Link href={`/dashboard/projects/${projectId}`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+            <Link href={`/dashboard/projects/${projectSlug}`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
                <span>View</span>
                <FiEye className="text-white/60 text-[15px]" />
             </Link>
@@ -79,7 +79,7 @@ export default function ProjectOptionsDropdown({ projectId, isFavorite }: { proj
                <FiGlobe className="text-white/60 text-[15px]" />
             </button>
 
-            <Link href={`/dashboard/projects/${projectId}/settings`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+            <Link href={`/dashboard/projects/${projectSlug}/settings`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
                <span>Settings</span>
                <FiSettings className="text-white/60 text-[15px]" />
             </Link>

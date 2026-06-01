@@ -64,9 +64,9 @@ export default async function ProjectsPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {projects.map((project: { id: string, name: string, description?: string, isMonorepo: boolean, gitRepoUrl: string, gitBranch: string, createdAt: string }) => (
+                        {projects.map((project: { id: string, slug: string, name: string, description?: string, isMonorepo: boolean, gitRepoUrl: string, gitBranch: string, createdAt: string }) => (
                             <Link
-                                href={`/dashboard/projects/${project.id}`}
+                                href={`/dashboard/projects/${project.slug}`}
                                 key={project.id}
                                 className="group relative block p-6 border border-white/10 rounded-2xl bg-[#050505] hover:bg-[#0a0a0a] hover:border-white/20 transition-all duration-300"
                             >
