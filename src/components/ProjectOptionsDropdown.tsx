@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { FiMoreHorizontal, FiStar } from "react-icons/fi";
+import { FiMoreHorizontal, FiStar, FiEye, FiList, FiGlobe, FiSettings } from "react-icons/fi";
 
 import { toggleProjectFavorite } from "@/actions/update_project";
 import { toast } from "sonner";
@@ -46,7 +46,7 @@ export default function ProjectOptionsDropdown({ projectId, isFavorite }: { proj
             className={`absolute right-0 top-full mt-1 w-[220px] bg-[#0a0a0a] border border-white/10 rounded-xl shadow-2xl z-50 py-1.5 overflow-hidden transition-all duration-200 ease-out origin-top-right ${isOpen ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
                }`}
          >
-            <button 
+            <button
                onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -64,20 +64,24 @@ export default function ProjectOptionsDropdown({ projectId, isFavorite }: { proj
                <FiStar className={`text-[15px] ${isFavorite ? "text-yellow-400 fill-yellow-400" : "text-white/60"}`} />
             </button>
 
-            <button className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 text-left transition-colors">
-               View
+            <Link href={`/dashboard/projects/${projectId}`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+               <span>View</span>
+               <FiEye className="text-white/60 text-[15px]" />
+            </Link>
+
+            <button className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+               <span>Logs</span>
+               <FiList className="text-white/60 text-[15px]" />
             </button>
 
-            <button className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 text-left transition-colors">
-               Logs
+            <button className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+               <span>Manage Domains</span>
+               <FiGlobe className="text-white/60 text-[15px]" />
             </button>
 
-            <button className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 text-left transition-colors">
-               Manage Domains
-            </button>
-
-            <Link href={`/dashboard/projects/${projectId}/settings`} className="block w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 text-left transition-colors">
-               Settings
+            <Link href={`/dashboard/projects/${projectId}/settings`} className="w-full px-4 py-2 text-[14px] text-white hover:bg-white/5 flex items-center justify-between text-left transition-colors">
+               <span>Settings</span>
+               <FiSettings className="text-white/60 text-[15px]" />
             </Link>
 
          </div>
