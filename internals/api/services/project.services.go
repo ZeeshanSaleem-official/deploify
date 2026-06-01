@@ -361,6 +361,100 @@ func (s *ProjectService) ListDeployments(ctx context.Context, userID string, lim
 	return result, nil
 }
 
+// UpdateProjectName updates the name of a project.
+func (s *ProjectService) UpdateProjectName(ctx context.Context, userID string, projectID string, name string) (*dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	var pgProjectID pgtype.UUID
+	if err := pgProjectID.Scan(projectID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Project not found.")
+	}
+
+	if project.UserId != pgUserID {
+		return nil, apperr.NewForbidden("You do not have permission to modify this project.")
+	}
+
+	updatedProject, err := s.repo.UpdateProject(ctx, repository.UpdateProjectParams{
+		ID:          pgProjectID,
+		Name:        name,
+		GitBranch:   project.GitBranch,
+		IsMonorepo:  project.IsMonorepo,
+		Description: project.Description,
+	})
+	if err != nil {
+		log.Printf("ERROR: Failed to update project name: %v", err)
+		return nil, apperr.NewInternal(err, "Failed to update project name.")
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          updatedProject.ID.String(),
+		Name:        updatedProject.Name,
+		Slug:        updatedProject.Slug,
+		GitRepoUrl:  updatedProject.GitRepoUrl,
+		GitBranch:   updatedProject.GitBranch,
+		GitProvider: updatedProject.GitProvider.String,
+		IsMonorepo:  updatedProject.IsMonorepo,
+		Description: updatedProject.Description.String,
+		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+// UpdateProjectSlug updates the slug of a project.
+func (s *ProjectService) UpdateProjectSlug(ctx context.Context, userID string, projectID string, slug string) (*dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	var pgProjectID pgtype.UUID
+	if err := pgProjectID.Scan(projectID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Project not found.")
+	}
+
+	if project.UserId != pgUserID {
+		return nil, apperr.NewForbidden("You do not have permission to modify this project.")
+	}
+
+	// Make sure slug is url safe and somewhat unique
+	cleanSlug := generateSlug(slug)
+
+	updatedProject, err := s.repo.UpdateProjectSlug(ctx, repository.UpdateProjectSlugParams{
+		ID:   pgProjectID,
+		Slug: cleanSlug,
+	})
+	if err != nil {
+		log.Printf("ERROR: Failed to update project slug: %v", err)
+		return nil, apperr.NewInternal(err, "Failed to update project slug.")
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          updatedProject.ID.String(),
+		Name:        updatedProject.Name,
+		Slug:        updatedProject.Slug,
+		GitRepoUrl:  updatedProject.GitRepoUrl,
+		GitBranch:   updatedProject.GitBranch,
+		GitProvider: updatedProject.GitProvider.String,
+		IsMonorepo:  updatedProject.IsMonorepo,
+		Description: updatedProject.Description.String,
+		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
 // GetDeploymentStream returns the SSE stream for a deployment.
 func (s *ProjectService) GetDeploymentStream(deploymentID string) *deployer.DeploymentStream {
 	return s.engine.GetStream(deploymentID)

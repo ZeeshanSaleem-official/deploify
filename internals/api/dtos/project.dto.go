@@ -50,6 +50,16 @@ type CreateEnvVarRequest struct {
 	Target    []string `json:"target"`    // ["production", "preview", "development"]
 }
 
+// ── Update Project ──
+
+type UpdateProjectNameRequest struct {
+	Name string `json:"name" validate:"required,min=1,max=255"`
+}
+
+type UpdateProjectSlugRequest struct {
+	Slug string `json:"slug" validate:"required,min=1,max=255"`
+}
+
 // ── Response DTOs ──
 
 type ProjectResponse struct {

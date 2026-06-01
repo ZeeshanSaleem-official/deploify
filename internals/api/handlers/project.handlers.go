@@ -102,6 +102,70 @@ func (h *ProjectHandler) HandleGetProject(w http.ResponseWriter, r *http.Request
 	res.JSON(w, "Project retrieved successfully.", http.StatusOK, result)
 }
 
+// HandleUpdateProjectName updates a project's name.
+// PATCH /api/v1/projects/{projectId}/name
+func (h *ProjectHandler) HandleUpdateProjectName(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	r.Body = http.MaxBytesReader(w, r.Body, config.MaxRequestBodySize)
+
+	var reqDto dtos.UpdateProjectNameRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	result, err := h.service.UpdateProjectName(r.Context(), claims.UserID, projectID, reqDto.Name)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Project name updated successfully.", http.StatusOK, result)
+}
+
+// HandleUpdateProjectSlug updates a project's slug.
+// PATCH /api/v1/projects/{projectId}/slug
+func (h *ProjectHandler) HandleUpdateProjectSlug(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	r.Body = http.MaxBytesReader(w, r.Body, config.MaxRequestBodySize)
+
+	var reqDto dtos.UpdateProjectSlugRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	result, err := h.service.UpdateProjectSlug(r.Context(), claims.UserID, projectID, reqDto.Slug)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Project slug updated successfully.", http.StatusOK, result)
+}
+
 // HandleListProjects returns a paginated list of projects for the authenticated user.
 // GET /api/v1/projects?limit=10&offset=0
 func (h *ProjectHandler) HandleListProjects(w http.ResponseWriter, r *http.Request) {

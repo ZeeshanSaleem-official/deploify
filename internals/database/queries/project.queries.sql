@@ -35,6 +35,14 @@ RETURNING *;
 -- name: DeleteProject :exec
 DELETE FROM "projects" WHERE "id" = $1;
 
+-- name: UpdateProjectSlug :one
+UPDATE "projects"
+SET
+    "slug" = $2,
+    "updatedAt" = NOW()
+WHERE "id" = $1
+RETURNING *;
+
 -- =============================================================================
 -- Service Queries
 -- =============================================================================

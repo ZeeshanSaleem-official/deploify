@@ -37,3 +37,7 @@ func NewNotFound(clientMsg string) *APIError {
 func NewUnauthorized(clientMsg string) *APIError {
 	return &APIError{StatusCode: 401, ClientMsg: clientMsg}
 }
+
+func NewForbidden(clientMsg string) *APIError {
+	return &APIError{StatusCode: 403, ClientMsg: clientMsg}
+}

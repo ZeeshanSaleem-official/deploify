@@ -26,6 +26,12 @@ func ProjectRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 
 		// Get a specific project
 		r.Get("/{projectId}", h.HandleGetProject)
+
+		// Update project name
+		r.Patch("/{projectId}/name", h.HandleUpdateProjectName)
+
+		// Update project slug
+		r.Patch("/{projectId}/slug", h.HandleUpdateProjectSlug)
 	})
 
 	return r
