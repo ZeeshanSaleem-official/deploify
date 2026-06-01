@@ -1,28 +1,8 @@
 import DashbaordHeader from "@/components/DashbaordHeader";
 import DeployInput from "@/components/DeployInput";
 import RepositoryBrowser from "@/components/RepositoryBrowser";
-import { FaGithub } from "react-icons/fa";
-import { FiActivity, FiMoreHorizontal, FiGitBranch } from "react-icons/fi";
-import Link from "next/link";
 import { getDashboardData } from "@/actions/get_dashboard_data";
-
-function formatTimeAgo(dateString: string) {
-   if (!dateString) return '';
-   const date = new Date(dateString);
-   const now = new Date();
-   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-   if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
-   const diffInMinutes = Math.floor(diffInSeconds / 60);
-   if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-   const diffInHours = Math.floor(diffInMinutes / 60);
-   if (diffInHours < 24) return `${diffInHours}h ago`;
-   const diffInDays = Math.floor(diffInHours / 24);
-   if (diffInDays < 30) return `${diffInDays}d ago`;
-
-   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
+import ProjectCard from "@/components/ProjectCard";
 
 export default async function Dashboard() {
    const data = await getDashboardData();
@@ -103,41 +83,7 @@ export default async function Dashboard() {
                   ) : (
                      <div className="space-y-4">
                         {projects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, createdAt: string }) => (
-                           <Link href={`/dashboard/projects/${project.id}`} key={project.id} className="block border border-white/10 rounded-xl p-5 bg-[#0a0a0a] hover:bg-white/5 transition-colors">
-                              <div className="flex items-start justify-between mb-4">
-                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-black border border-white/20 flex items-center justify-center">
-                                       <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M12 2L22 20H2Z" /></svg>
-                                    </div>
-                                    <div>
-                                       <h3 className="text-[15px] font-semibold text-white leading-snug">{project.name}</h3>
-                                       <span className="text-[13px] text-white/50 hover:underline">{project.slug}.yourdomain.com</span>
-                                    </div>
-                                 </div>
-                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                                       <FiActivity className="text-[15px]" />
-                                    </div>
-                                    <div className="text-white/60 hover:text-white transition-colors cursor-pointer">
-                                       <FiMoreHorizontal className="text-xl" />
-                                    </div>
-                                 </div>
-                              </div>
-
-                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 mb-3">
-                                 <FaGithub className="text-[13px]" />
-                                 {project.gitRepoUrl.replace("https://github.com/", "")}
-                              </div>
-
-                              <div>
-                                 {project.isMonorepo && (
-                                    <p className="text-sm font-semibold mb-0.5 text-blue-400">Monorepo</p>
-                                 )}
-                                 <p className="text-xs text-white/50 flex items-center gap-1 mt-1">
-                                    {formatTimeAgo(project.createdAt)} on <FiGitBranch className="text-[10px]" /> {project.gitBranch}
-                                 </p>
-                              </div>
-                           </Link>
+                           <ProjectCard key={project.id} project={project} />
                         ))}
                      </div>
                   )}
