@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { FiArrowLeft, FiSettings } from "react-icons/fi";
-import ServiceDeploymentCard from "@/components/ServiceDeploymentCard";
+import ServiceDeploymentCard, { ProjectData, Service } from "@/components/ServiceDeploymentCard";
 
 async function getProjectWithServices(projectSlug: string) {
     const cookieStore = await cookies();
@@ -57,7 +57,7 @@ export default async function ProjectServicesPage({ params }: { params: Promise<
 
                 <div className="flex flex-col gap-8">
                     {project.services && project.services.length > 0 ? (
-                        project.services.map((service: any) => (
+                        project.services.map((service: Service) => (
                             <ServiceDeploymentCard key={service.id} service={service} project={project} />
                         ))
                     ) : (

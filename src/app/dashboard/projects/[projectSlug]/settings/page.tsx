@@ -26,7 +26,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
    const data = await getDashboardData();
    if (!data) return null;
 
-   const project = data.projects.find((p: any) => p.id === projectId || p.slug === projectId);
+   const project = data.projects.find((p: { id: string, slug: string, name: string, createdAt: string }) => p.id === projectId || p.slug === projectId);
    if (!project) return <div className="p-10 text-white">Project not found</div>;
 
    return (

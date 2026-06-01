@@ -2,9 +2,32 @@ import Link from "next/link";
 import { FiRefreshCcw, FiChevronDown, FiActivity, FiPlus, FiExternalLink, FiGitBranch, FiGitCommit } from "react-icons/fi";
 import { FaGithub } from "react-icons/fa";
 
+export interface Service {
+   id: string;
+   name: string;
+   slug: string;
+   serviceType: string;
+   framework?: string;
+   runtime: string;
+   runtimeVersion: string;
+   port?: number;
+   defaultSubdomain?: string;
+   createdAt?: string;
+}
+
+export interface ProjectData {
+   id: string;
+   name: string;
+   slug: string;
+   gitRepoUrl: string;
+   gitBranch: string;
+   createdAt: string;
+   services?: Service[];
+}
+
 interface ServiceDeploymentCardProps {
-   service: any;
-   project: any;
+   service: Service;
+   project: ProjectData;
 }
 
 export default function ServiceDeploymentCard({ service, project }: ServiceDeploymentCardProps) {
@@ -46,6 +69,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
             {/* Image Preview */}
             <div className="shrink-0 w-full lg:w-[450px] h-[260px] bg-[#0a0a0a] border border-white/10 rounded-xl overflow-hidden relative group">
                {/* Dummy Image */}
+               {/* eslint-disable-next-line @next/next/no-img-element */}
                <img
                   src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1000&auto=format&fit=crop"
                   alt="Deployment Preview"
