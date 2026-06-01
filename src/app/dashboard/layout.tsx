@@ -21,7 +21,7 @@ export default async function DashboardLayout({
       </div>
    );
 
-   const { user, connections, projects } = data;
+   const { user } = data;
 
    return (
       <div className="flex">

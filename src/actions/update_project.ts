@@ -27,7 +27,7 @@ export async function updateProjectName(projectId: string, newName: string) {
       revalidatePath(`/dashboard/projects/${projectId}/settings`);
       revalidatePath(`/dashboard`); 
       return { success: true };
-   } catch (e) {
+   } catch {
       return { error: "Network error" };
    }
 }
@@ -56,7 +56,7 @@ export async function updateProjectSlug(projectId: string, newSlug: string) {
       revalidatePath(`/dashboard/projects/${projectId}/settings`);
       revalidatePath(`/dashboard`); 
       return { success: true };
-   } catch (e) {
+   } catch {
       return { error: "Network error" };
    }
 }
@@ -86,7 +86,7 @@ export async function toggleProjectFavorite(projectId: string, isFavorite: boole
       revalidatePath(`/dashboard/favorites`);
       revalidatePath(`/dashboard`); 
       return { success: true };
-   } catch (e) {
+   } catch {
       return { error: "Network error" };
    }
 }

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { FiArrowLeft, FiSettings } from "react-icons/fi";
-import ServiceDeploymentCard, { ProjectData, Service } from "@/components/ServiceDeploymentCard";
+import ServiceDeploymentCard, { Service } from "@/components/ServiceDeploymentCard";
 
 async function getProjectWithServices(projectSlug: string) {
     const cookieStore = await cookies();

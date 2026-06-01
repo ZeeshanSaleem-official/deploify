@@ -37,7 +37,7 @@ export default function OAuthAccountsSettings() {
       try {
          const res = await axiosInstance.get("/users/me/dashboard");
          setConnections(res.data.data?.connections || []);
-      } catch (err) {
+      } catch {
          toast.error("Failed to load OAuth connections.");
       } finally {
          setIsLoading(false);

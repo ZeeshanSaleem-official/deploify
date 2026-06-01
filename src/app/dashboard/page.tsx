@@ -1,4 +1,3 @@
-import DashbaordHeader from "@/components/DashbaordHeader";
 import DeployInput from "@/components/DeployInput";
 import RepositoryBrowser from "@/components/RepositoryBrowser";
 import { getDashboardData } from "@/actions/get_dashboard_data";
@@ -9,7 +8,7 @@ export default async function Dashboard() {
 
    if (!data) return null; // handled by layout usually, but good practice to check
 
-   const { user, connections, projects } = data;
+   const { connections, projects } = data;
 
    return (
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">

@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from 'next/link';
-import { FiArrowLeft, FiSettings, FiChevronDown, FiInfo, FiGitBranch, FiLoader } from 'react-icons/fi';
+import { FiArrowLeft, FiChevronDown, FiGitBranch, FiLoader } from 'react-icons/fi';
 import { SiGithub, SiNextdotjs, SiVite, SiReact, SiGo, SiPython, SiDocker, SiNodedotjs, SiExpress } from 'react-icons/si';
 import EnvironmentVariables, { EnvVar } from "@/components/EnvironmentVariables";
 import BuildSettings from "@/components/BuildSettings";
@@ -61,7 +61,7 @@ function NewProjectFormInner() {
     const searchParams = useSearchParams();
     const initialUrl = searchParams.get("url") || "";
 
-    const [url, setUrl] = useState(initialUrl);
+    const [url] = useState(initialUrl);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisError, setAnalysisError] = useState("");
     const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
