@@ -16,6 +16,10 @@ RUN go build -o /app/api ./cmd/api
 # Step 2: Create a tiny image to run the binary
 FROM alpine:latest
 WORKDIR /app
+
+# Install git for repo analysis and docker-cli for engine deployment
+RUN apk add --no-cache git docker-cli
+
 COPY --from=builder /app/api .
 
 # Expose your backend port (assuming 8080)
