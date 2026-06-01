@@ -1,7 +1,8 @@
 import {
     FiGrid, FiBox, FiList,
     FiTerminal, FiGlobe, FiDatabase,
-    FiHome, FiLifeBuoy, FiSettings
+    FiHome, FiLifeBuoy, FiSettings,
+    FiStar
 } from "react-icons/fi";
 import NavItem from "./NavItem";
 import SidebarSearch from "./SidebarSearch";
@@ -9,6 +10,7 @@ import SidebarSearch from "./SidebarSearch";
 const mainNavItems = [
     { icon: <FiHome size={17} />, label: "Overview", href: "/dashboard" },
     { icon: <FiGrid size={17} />, label: "Projects", href: "/dashboard/projects" },
+    { icon: <FiStar size={17} />, label: "Favorites", href: "/dashboard/favorites" },
     { icon: <FiBox size={17} />, label: "Deployments", href: "/dashboard/deployments" },
     { icon: <FiList size={17} />, label: "Logs", href: "/dashboard/logs" },
     { icon: <FiTerminal size={17} />, label: "Environment Variables", href: "/dashboard/envs" },

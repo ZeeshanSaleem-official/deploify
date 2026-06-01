@@ -82,7 +82,7 @@ export default async function Dashboard() {
                      </div>
                   ) : (
                      <div className="space-y-4">
-                        {projects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, createdAt: string }) => (
+                        {projects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, isFavorite: boolean, createdAt: string }) => (
                            <ProjectCard key={project.id} project={project} />
                         ))}
                      </div>

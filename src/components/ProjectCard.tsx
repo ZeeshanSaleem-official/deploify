@@ -27,6 +27,7 @@ interface Project {
    gitRepoUrl: string;
    gitBranch: string;
    isMonorepo: boolean;
+   isFavorite: boolean;
    createdAt: string;
 }
 
@@ -45,7 +46,7 @@ export default function ProjectCard({ project }: { project: Project }) {
                   <span className="text-[13px] text-white/50 hover:underline">{project.slug}</span>
                </div>
             </div>
-            <ProjectOptionsDropdown projectId={project.id} />
+            <ProjectOptionsDropdown projectId={project.id} isFavorite={project.isFavorite} />
          </div>
 
          <Link href={project.gitRepoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-white/80 hover:bg-white/10 transition-colors mb-3">

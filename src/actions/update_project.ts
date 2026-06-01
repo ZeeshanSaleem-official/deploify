@@ -60,3 +60,33 @@ export async function updateProjectSlug(projectId: string, newSlug: string) {
       return { error: "Network error" };
    }
 }
+
+export async function toggleProjectFavorite(projectId: string, isFavorite: boolean) {
+   const cookieStore = await cookies();
+   const token = cookieStore.get("session")?.value;
+
+   if (!token) return { error: "Unauthorized" };
+
+   try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/favorite`, {
+         method: "PATCH",
+         headers: {
+            "Content-Type": "application/json",
+            "Cookie": `session=${token}`
+         },
+         body: JSON.stringify({ isFavorite })
+      });
+
+      if (!res.ok) {
+         const errorBody = await res.json();
+         return { error: errorBody.message || "Failed to update project favorite status" };
+      }
+
+      revalidatePath(`/dashboard/projects`);
+      revalidatePath(`/dashboard/favorites`);
+      revalidatePath(`/dashboard`); 
+      return { success: true };
+   } catch (e) {
+      return { error: "Network error" };
+   }
+}
