@@ -23,9 +23,10 @@ type StatusUpdate struct {
 // DeploymentStream is a per-deployment event bus.
 // Clients subscribe to receive real-time logs and status updates via SSE.
 type DeploymentStream struct {
-	mu         sync.RWMutex
+	mu          sync.RWMutex
 	subscribers map[chan SSEEvent]struct{}
-	closed     bool
+	history     []SSEEvent // Keep a log of all events for late joiners
+	closed      bool
 }
 
 // SSEEvent is a generic event sent to SSE subscribers.
@@ -37,6 +38,7 @@ type SSEEvent struct {
 func NewDeploymentStream() *DeploymentStream {
 	return &DeploymentStream{
 		subscribers: make(map[chan SSEEvent]struct{}),
+		history:     make([]SSEEvent, 0),
 	}
 }
 
@@ -45,8 +47,17 @@ func (s *DeploymentStream) Subscribe() chan SSEEvent {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	ch := make(chan SSEEvent, 100) // Buffered to prevent slow consumers from blocking
+	ch := make(chan SSEEvent, 1000) // Buffered to prevent slow consumers from blocking
 	s.subscribers[ch] = struct{}{}
+	
+	// Replay history to the new subscriber immediately
+	for _, event := range s.history {
+		select {
+		case ch <- event:
+		default:
+		}
+	}
+	
 	return ch
 }
 
@@ -61,12 +72,15 @@ func (s *DeploymentStream) Unsubscribe(ch chan SSEEvent) {
 
 // Publish sends an event to all active subscribers.
 func (s *DeploymentStream) Publish(event SSEEvent) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	if s.closed {
 		return
 	}
+
+	// Save to history
+	s.history = append(s.history, event)
 
 	for ch := range s.subscribers {
 		select {

@@ -39,6 +39,7 @@ func detectNodeService(dir string, relPath string) *DetectedService {
 		svc.ServiceType = "web_server"
 		svc.BuildCommand = "npm run build"
 		svc.StartCommand = "npm start"
+		svc.OutputDirectory = ".next"
 		svc.Port = 3000
 
 	case allDeps["vite"] != "" && (allDeps["react"] != "" || allDeps["vue"] != "" || allDeps["svelte"] != ""):

@@ -40,7 +40,7 @@ func (s *ProjectService) AnalyzeRepo(ctx context.Context, req dtos.AnalyzeRepoRe
 	req.GitRepoUrl = strings.TrimSpace(req.GitRepoUrl)
 
 	// Analyze the repository
-	result, cloneDir, err := s.analyzer.Analyze(req.GitRepoUrl)
+	result, err := s.analyzer.Analyze(req.GitRepoUrl)
 	if err != nil {
 		log.Printf("ERROR: Failed to analyze repo %s: %v", req.GitRepoUrl, err)
 		return nil, apperr.NewBadRequest("Failed to clone repository. Please check the URL and try again.")
@@ -51,7 +51,6 @@ func (s *ProjectService) AnalyzeRepo(ctx context.Context, req dtos.AnalyzeRepoRe
 		GitBranch:  result.GitBranch,
 		IsMonorepo: result.IsMonorepo,
 		Services:   result.Services,
-		CloneDir:   cloneDir,
 	}, nil
 }
 
@@ -183,7 +182,8 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		s.engine.Deploy(deployer.DeployConfig{
 			DeploymentID:    dep.ID.String(),
 			ServiceID:       svc.ID.String(),
-			CloneDir:        req.CloneDir,
+			GitRepoUrl:      req.GitRepoUrl,
+			GitBranch:       req.GitBranch,
 			RootDirectory:   svcReq.RootDirectory,
 			ServiceType:     svcReq.ServiceType,
 			InstallCommand:  svcReq.InstallCommand,
@@ -192,6 +192,8 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 			OutputDirectory: svcReq.OutputDirectory,
 			Port:            port,
 			Runtime:         svcReq.Runtime,
+			RuntimeVersion:  svcReq.RuntimeVersion,
+			Subdomain:       subdomain,
 			EnvVars:         envVars,
 		})
 

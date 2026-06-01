@@ -50,7 +50,7 @@ func main() {
 		Addr:         ":" + envs.Port,
 		Handler:      newRouter,
 		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		WriteTimeout: 10 * time.Minute, // Increased to allow long-lived SSE connections
 		IdleTimeout:  120 * time.Second,
 	}
 

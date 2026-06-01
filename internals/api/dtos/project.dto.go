@@ -13,7 +13,6 @@ type AnalyzeRepoResponse struct {
 	GitBranch  string                     `json:"gitBranch"`
 	IsMonorepo bool                       `json:"isMonorepo"`
 	Services   []analyzer.DetectedService `json:"services"`
-	CloneDir   string                     `json:"cloneDir"` // Temporary, used internally
 }
 
 // ── Create Project (Step 2: User reviews & clicks Deploy) ──
@@ -27,7 +26,6 @@ type CreateProjectRequest struct {
 	IsMonorepo  bool                     `json:"isMonorepo"`
 	Services    []CreateServiceRequest   `json:"services"    validate:"required,min=1,dive"`
 	EnvVars     []CreateEnvVarRequest    `json:"envVars"`
-	CloneDir    string                   `json:"cloneDir"    validate:"required"` // From analyze step
 }
 
 type CreateServiceRequest struct {

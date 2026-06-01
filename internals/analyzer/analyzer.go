@@ -37,7 +37,9 @@ func (a *Analyzer) Analyze(repoUrl string) (*AnalysisResult, error) {
 	// Set sparse checkout to ONLY fetch our target analysis files
 	sparsePatterns := []string{
 		"Dockerfile", "package.json", "requirements.txt", "pyproject.toml", "Pipfile", "go.mod", "composer.json", "Gemfile",
+		"yarn.lock", "pnpm-lock.yaml", "bun.lockb", "bun.lock",
 		"*/Dockerfile", "*/package.json", "*/requirements.txt", "*/pyproject.toml", "*/Pipfile", "*/go.mod", "*/composer.json", "*/Gemfile",
+		"*/yarn.lock", "*/pnpm-lock.yaml", "*/bun.lockb", "*/bun.lock",
 	}
 	sparseArgs := append([]string{"sparse-checkout", "set", "--no-cone"}, sparsePatterns...)
 	cmdSparse := exec.Command("git", sparseArgs...)

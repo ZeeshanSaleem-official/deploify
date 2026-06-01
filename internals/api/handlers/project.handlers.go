@@ -7,8 +7,8 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
+	middleware "github.com/ixismail/backend-deploify/internals/api/middlerware"
 	"github.com/ixismail/backend-deploify/internals/api/services"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/jwt"
@@ -210,8 +210,8 @@ func (h *ProjectHandler) HandleDeploymentSSE(w http.ResponseWriter, r *http.Requ
 				continue
 			}
 
-			// Write SSE format
-			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event.Type, string(data))
+			// Write standard SSE format (so EventSource.onmessage fires)
+			fmt.Fprintf(w, "data: %s\n\n", string(data))
 			flusher.Flush()
 
 			// If this is a "done" event, stop streaming
