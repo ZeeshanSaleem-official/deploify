@@ -240,12 +240,16 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 
 // GetProject retrieves a project by ID with its services.
 func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dtos.ProjectResponse, error) {
+	var project repository.Project
+	var err error
+
 	var pgID pgtype.UUID
-	if err := pgID.Scan(projectID); err != nil {
-		return nil, apperr.NewBadRequest("Invalid project ID.")
+	if errScan := pgID.Scan(projectID); errScan == nil {
+		project, err = s.repo.GetProjectById(ctx, pgID)
+	} else {
+		project, err = s.repo.GetProjectBySlug(ctx, projectID)
 	}
 
-	project, err := s.repo.GetProjectById(ctx, pgID)
 	if err != nil {
 		return nil, apperr.NewNotFound("Project not found.")
 	}
