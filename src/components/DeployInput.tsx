@@ -10,7 +10,7 @@ export default function DeployInput() {
 
    const handleDeploy = () => {
       if (!repoUrl) return;
-      router.push(`/dashboard/new?url=${encodeURIComponent(repoUrl)}`);
+      router.push(`/new-project?url=${encodeURIComponent(repoUrl)}`);
    };
 
    return (
