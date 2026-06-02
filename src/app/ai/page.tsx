@@ -5,6 +5,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { FiSend, FiArrowLeft, FiTrash2, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import Link from "next/link";
+import Header from "@/components/Header";
 
 /* ──────────────────────────── Types ──────────────────────────── */
 
@@ -822,37 +823,8 @@ export default function AIPage() {
     return (
         <div className="flex flex-col h-screen bg-black text-white overflow-hidden">
 
-            {/* ─── Header ─── */}
-            <header className="shrink-0 border-b border-white/10 px-6 py-3 flex items-center justify-between bg-black/80 backdrop-blur-md z-10">
-                <div className="flex items-center gap-3">
-                    <Link
-                        href="/dashboard"
-                        className="p-2 rounded-lg hover:bg-white/10 transition-colors"
-                        id="ai-back-button"
-                    >
-                        <FiArrowLeft size={18} />
-                    </Link>
-                    <div className="flex items-center gap-2.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/logo.svg" alt="Deploify Logo" className="h-8 w-auto" />
-                        <div>
-                            <h1 className="text-sm font-semibold leading-tight">Deploify AI</h1>
-                            <p className="text-[11px] text-white/40">Deployment Assistant</p>
-                        </div>
-                    </div>
-                </div>
 
-                {!isInitial && (
-                    <button
-                        onClick={clearChat}
-                        className="p-2 rounded-lg hover:bg-white/10 transition-colors text-white/50 hover:text-white/90"
-                        id="ai-clear-chat"
-                        title="Clear chat"
-                    >
-                        <FiTrash2 size={16} />
-                    </button>
-                )}
-            </header>
+            <Header />
 
             {/* ─── Rate Limit Banner ─── */}
             {latestRateLimit && (
@@ -884,7 +856,7 @@ export default function AIPage() {
                             How can I help you deploy?
                         </h2>
                         <p className="text-white/40 text-center mb-10 max-w-md text-sm">
-                            Ask me anything about Deploify — deployments, build errors, configurations, domains, and more.
+                            Ask me anything about Deploify <br /> deployments, build errors, configurations, domains, and more.
                         </p>
 
                         {/* Input */}
@@ -900,7 +872,7 @@ export default function AIPage() {
                                     onKeyDown={handleKeyDown}
                                     placeholder="Ask Deploify AI anything..."
                                     rows={1}
-                                    className="w-full bg-transparent text-white placeholder-white/30 px-5 pt-4 pb-12 text-[15px] resize-none outline-none max-h-[160px]"
+                                    className="w-full bg-transparent text-white placeholder-white/30 px-5 pt-4 pb-12 text-[15px] outline-none"
                                     id="ai-input-initial"
                                 />
                                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
@@ -946,8 +918,8 @@ export default function AIPage() {
                         {messages.map((msg) => (
                             <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                                 {msg.role === "assistant" && (
-                                    <div className="shrink-0 w-7 h-7 rounded-lg bg-[#0a0a0a] border border-white/15 flex items-center justify-center mt-1">
-                                        <DeploifyIcon size={16} />
+                                    <div className="shrink-0 w-10 h-10 rounded-lg bg-[#0a0a0a] border border-white/15 flex items-center justify-center mt-1">
+                                        <DeploifyIcon size={30} />
                                     </div>
                                 )}
 
