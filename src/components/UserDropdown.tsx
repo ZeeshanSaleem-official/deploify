@@ -9,12 +9,7 @@ import {
 
 import Link from "next/link";
 import Image from "next/image";
-
-interface User {
-    fullName: string;
-    email: string;
-    avatarUrl?: string;
-}
+import { User } from "@/types";
 
 export default function UserDropdown({ user }: { user?: User }) {
     const [isOpen, setIsOpen] = useState(false);

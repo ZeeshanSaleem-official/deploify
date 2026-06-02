@@ -1,12 +1,7 @@
 import NotificationBell from "./NotificationBell";
 import PageIndicator from "./PageIndicator";
 import UserDropdown from "./UserDropdown";
-
-interface User {
-    fullName: string;
-    email: string;
-    avatarUrl?: string;
-}
+import { User } from "@/types";
 
 export default function DashbaordHeader({ user }: { user?: User }) {
     return (

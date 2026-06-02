@@ -1,14 +1,16 @@
 import DeployInput from "@/components/DeployInput";
 import RepositoryBrowser from "@/components/RepositoryBrowser";
-import { getDashboardData } from "@/actions/get_dashboard_data";
+import { getUser, getUserAllProjects } from "@/actions/user.actions";
 import ProjectCard from "@/components/ProjectCard";
+import { Project } from "@/types";
 
 export default async function Dashboard() {
-   const data = await getDashboardData();
+   const userData = await getUser();
+   const projects = await getUserAllProjects();
 
-   if (!data) return null; // handled by layout usually, but good practice to check
+   if (!userData || !projects) return null; // handled by layout usually, but good practice to check
 
-   const { connections, projects } = data;
+   const { connections } = userData;
 
    return (
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">
@@ -81,7 +83,7 @@ export default async function Dashboard() {
                      </div>
                   ) : (
                      <div className="space-y-4">
-                        {projects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, isFavorite: boolean, createdAt: string }) => (
+                        {projects.map((project: Project) => (
                            <ProjectCard key={project.id} project={project} />
                         ))}
                      </div>

@@ -3,17 +3,7 @@ import { FaGithub } from "react-icons/fa";
 import { FiGitBranch } from "react-icons/fi";
 import ProjectOptionsDropdown from "./ProjectOptionsDropdown";
 import { formatTimeAgo } from "@/lib/utils";
-
-interface Project {
-   id: string;
-   name: string;
-   slug: string;
-   gitRepoUrl: string;
-   gitBranch: string;
-   isMonorepo: boolean;
-   isFavorite: boolean;
-   createdAt: string;
-}
+import { Project } from "@/types";
 
 export default function ProjectCard({ project }: { project: Project }) {
    return (

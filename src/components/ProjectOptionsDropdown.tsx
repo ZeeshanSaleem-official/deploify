@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { FiMoreHorizontal, FiStar, FiEye, FiList, FiGlobe, FiSettings } from "react-icons/fi";
 
-import { toggleProjectFavorite } from "@/actions/update_project";
+import { toggleProjectFavorite } from "@/actions/project.actions";
 import { toast } from "sonner";
 
 export default function ProjectOptionsDropdown({ projectId, projectSlug, isFavorite }: { projectId: string, projectSlug: string, isFavorite: boolean }) {

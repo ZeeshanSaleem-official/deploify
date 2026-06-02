@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { FiExternalLink } from "react-icons/fi";
-import { getDashboardData } from "@/actions/get_dashboard_data";
+import { getUserAllProjects } from "@/actions/user.actions";
+import { Project } from "@/types";
 import ProjectNameForm from "@/components/ProjectNameForm";
 import ProjectSlugForm from "@/components/ProjectSlugForm";
 import { formatTimeAgo } from "@/lib/utils";
 
 export default async function ProjectSettingsPage({ params }: { params: Promise<{ projectId: string }> }) {
    const { projectId } = await params;
-   const data = await getDashboardData();
-   if (!data) return null;
+   const projects = await getUserAllProjects();
+   if (!projects) return null;
 
-   const project = data.projects.find((p: { id: string, slug: string, name: string, createdAt: string }) => p.id === projectId || p.slug === projectId);
+   const project = projects.find((p: Project) => p.id === projectId || p.slug === projectId);
    if (!project) return <div className="p-10 text-white">Project not found</div>;
 
    return (

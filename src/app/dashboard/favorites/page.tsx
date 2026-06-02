@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import ProjectCard from "@/components/ProjectCard";
 import Link from "next/link";
 import { FiStar } from "react-icons/fi";
+import { Project } from "@/types";
 
 async function getProjects() {
     const cookieStore = await cookies();
@@ -28,7 +29,7 @@ async function getProjects() {
 
 export default async function FavoritesPage() {
     const projects = await getProjects();
-    const favoriteProjects = projects.filter((p: { isFavorite: boolean }) => p.isFavorite);
+    const favoriteProjects = projects.filter((p: Project) => p.isFavorite);
 
     return (
         <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
@@ -58,7 +59,7 @@ export default async function FavoritesPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {favoriteProjects.map((project: { id: string, name: string, slug: string, gitRepoUrl: string, gitBranch: string, isMonorepo: boolean, isFavorite: boolean, createdAt: string }) => (
+                        {favoriteProjects.map((project: Project) => (
                             <ProjectCard key={project.id} project={project} />
                         ))}
                     </div>

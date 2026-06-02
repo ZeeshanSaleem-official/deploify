@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { updateProjectSlug } from "@/actions/update_project";
+import { updateProjectSlug } from "@/actions/project.actions";
 
 export default function ProjectSlugForm({ projectId, currentSlug }: { projectId: string, currentSlug: string }) {
    const [isPending, startTransition] = useTransition();

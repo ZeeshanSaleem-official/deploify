@@ -1,4 +1,4 @@
-import { getDashboardData } from "@/actions/get_dashboard_data";
+import { getUser } from "@/actions/user.actions";
 import DashbaordHeader from "@/components/DashbaordHeader";
 import Sidebar from "@/components/Sidebar";
 import type { Metadata } from "next";
@@ -13,11 +13,11 @@ export default async function DashboardLayout({
 }: Readonly<{
    children: React.ReactNode;
 }>) {
-   const data = await getDashboardData();
+   const data = await getUser();
 
    if (!data) return (
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white p-10">
-         <h1 className="text-2xl font-bold">Failed to load dashboard data. Please log in again.</h1>
+         <h1 className="text-2xl font-bold">Failed to load user data. Please log in again.</h1>
       </div>
    );
 
