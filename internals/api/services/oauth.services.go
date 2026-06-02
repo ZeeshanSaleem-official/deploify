@@ -261,7 +261,7 @@ func (s *OAuthService) FetchGithubRepos(ctx context.Context, currentUserId strin
 		return nil, apperr.NewNotFound("GitHub account is not connected")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user/repos?sort=updated&per_page=5&affiliation=owner", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/user/repos?sort=updated&per_page=100&affiliation=owner", nil)
 	if err != nil {
 		return nil, apperr.NewInternal(err, "Failed to create request")
 	}
@@ -354,7 +354,7 @@ func (s *OAuthService) FetchGitlabRepos(ctx context.Context, currentUserId strin
 		})
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/projects?membership=true&owned=true&order_by=updated_at&sort=desc&per_page=5", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://gitlab.com/api/v4/projects?membership=true&owned=true&order_by=updated_at&sort=desc&per_page=100", nil)
 	if err != nil {
 		return nil, apperr.NewInternal(err, "Failed to create request")
 	}
@@ -471,7 +471,7 @@ func (s *OAuthService) FetchBitbucketRepos(ctx context.Context, currentUserId st
 	workspaceSlug := workspacesData.Values[0].Workspace.Slug
 
 	// Step 2: Fetch repositories for the first workspace
-	apiURL := fmt.Sprintf("https://api.bitbucket.org/2.0/repositories/%s?sort=-updated_on&pagelen=5", workspaceSlug)
+	apiURL := fmt.Sprintf("https://api.bitbucket.org/2.0/repositories/%s?sort=-updated_on&pagelen=100", workspaceSlug)
 	log.Printf("[Bitbucket Debug] Request URL: %s", apiURL)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
