@@ -180,6 +180,13 @@ INSERT INTO "projectEnvVars" (
     $1, $2, $3, $4, $5, $6
 ) RETURNING *;
 
+-- name: CreateEnvVarsBulk :copyfrom
+INSERT INTO "projectEnvVars" (
+    "projectId", "serviceId", "key", "encryptedValue", "isSecret", "target"
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+);
+
 -- name: ListEnvVarsByProjectId :many
 SELECT * FROM "projectEnvVars"
 WHERE "projectId" = $1

@@ -163,6 +163,15 @@ func (q *Queries) CreateEnvVar(ctx context.Context, arg CreateEnvVarParams) (Pro
 	return i, err
 }
 
+type CreateEnvVarsBulkParams struct {
+	ProjectId      pgtype.UUID `json:"projectId"`
+	ServiceId      pgtype.UUID `json:"serviceId"`
+	Key            string      `json:"key"`
+	EncryptedValue string      `json:"encryptedValue"`
+	IsSecret       bool        `json:"isSecret"`
+	Target         []string    `json:"target"`
+}
+
 const createProject = `-- name: CreateProject :one
 
 INSERT INTO "projects" (

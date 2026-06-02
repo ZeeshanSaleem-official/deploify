@@ -10,6 +10,7 @@ import (
 	"github.com/ixismail/backend-deploify/internals/analyzer"
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
+	"github.com/ixismail/backend-deploify/internals/api/utils/crypto"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/ixismail/backend-deploify/internals/database/repository"
 	"github.com/ixismail/backend-deploify/internals/deployer"
@@ -202,6 +203,7 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 	}
 
 	// Save env vars to DB
+	var envVarsBulk []repository.CreateEnvVarsBulkParams
 	for _, ev := range req.EnvVars {
 		target := ev.Target
 		if len(target) == 0 {
@@ -213,14 +215,26 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 			serviceID.Scan(ev.ServiceId)
 		}
 
-		s.repo.CreateEnvVar(ctx, repository.CreateEnvVarParams{
+		encryptedValue, err := crypto.Encrypt(ev.Value, s.envs.EncryptionKey)
+		if err != nil {
+			log.Printf("ERROR: Failed to encrypt env var %s: %v", ev.Key, err)
+			encryptedValue = ev.Value // Fallback or could return error
+		}
+
+		envVarsBulk = append(envVarsBulk, repository.CreateEnvVarsBulkParams{
 			ProjectId:      project.ID,
 			ServiceId:      serviceID,
 			Key:            ev.Key,
-			EncryptedValue: ev.Value, // TODO: Encrypt this at app layer
+			EncryptedValue: encryptedValue,
 			IsSecret:       ev.IsSecret,
 			Target:         target,
 		})
+	}
+
+	if len(envVarsBulk) > 0 {
+		if _, err := s.repo.CreateEnvVarsBulk(ctx, envVarsBulk); err != nil {
+			log.Printf("ERROR: Failed to bulk insert env vars: %v", err)
+		}
 	}
 
 	return &dtos.ProjectResponse{

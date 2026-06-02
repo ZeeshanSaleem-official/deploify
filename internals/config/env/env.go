@@ -29,6 +29,9 @@ type Config struct {
 	// JWT
 	JWTSecret   string
 
+	// Encryption
+	EncryptionKey string
+
 	// GitHub OAuth
 	GithubClientID      string
 	GithubClientSecret  string
@@ -63,6 +66,7 @@ func LoadEnv() *Config {
 		CookieDomain:      getOrDefault("COOKIE_DOMAIN", ""),
 		
 		JWTSecret:  		 mustGet("JWT_SECRET"),
+		EncryptionKey:       mustGet("ENCRYPTION_KEY"),
 		AllowedOrigins:    strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
 
 		RedisUrl:          mustGet("REDIS_URL"),
