@@ -102,6 +102,26 @@ func (h *ProjectHandler) HandleGetProject(w http.ResponseWriter, r *http.Request
 	res.JSON(w, "Project retrieved successfully.", http.StatusOK, result)
 }
 
+// HandleDeleteProject deletes a project by its ID.
+// DELETE /api/v1/projects/{projectId}
+func (h *ProjectHandler) HandleDeleteProject(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	err := h.service.DeleteProject(r.Context(), claims.UserID, projectID)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Project deleted successfully.", http.StatusOK, nil)
+}
+
 // HandleUpdateProjectName updates a project's name.
 // PATCH /api/v1/projects/{projectId}/name
 func (h *ProjectHandler) HandleUpdateProjectName(w http.ResponseWriter, r *http.Request) {
@@ -164,6 +184,38 @@ func (h *ProjectHandler) HandleUpdateProjectSlug(w http.ResponseWriter, r *http.
 	}
 
 	res.JSON(w, "Project slug updated successfully.", http.StatusOK, result)
+}
+
+// HandleUpdateProjectDescription updates a project's description.
+// PATCH /api/v1/projects/{projectId}/description
+func (h *ProjectHandler) HandleUpdateProjectDescription(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	r.Body = http.MaxBytesReader(w, r.Body, config.MaxRequestBodySize)
+
+	var reqDto dtos.UpdateProjectDescriptionRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	result, err := h.service.UpdateProjectDescription(r.Context(), claims.UserID, projectID, reqDto.Description)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Project description updated successfully.", http.StatusOK, result)
 }
 
 // HandleToggleProjectFavorite toggles a project's favorite status.

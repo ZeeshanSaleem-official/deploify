@@ -27,11 +27,17 @@ func ProjectRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 		// Get a specific project
 		r.Get("/{projectId}", h.HandleGetProject)
 
+		// Delete a specific project
+		r.Delete("/{projectId}", h.HandleDeleteProject)
+
 		// Update project name
 		r.Patch("/{projectId}/name", h.HandleUpdateProjectName)
 
 		// Update project slug
 		r.Patch("/{projectId}/slug", h.HandleUpdateProjectSlug)
+
+		// Update project description
+		r.Patch("/{projectId}/description", h.HandleUpdateProjectDescription)
 
 		// Toggle project favorite
 		r.Patch("/{projectId}/favorite", h.HandleToggleProjectFavorite)

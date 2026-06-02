@@ -60,6 +60,10 @@ type UpdateProjectSlugRequest struct {
 	Slug string `json:"slug" validate:"required,min=1,max=255"`
 }
 
+type UpdateProjectDescriptionRequest struct {
+	Description string `json:"description" validate:"max=2048"`
+}
+
 type ToggleProjectFavoriteRequest struct {
 	IsFavorite bool `json:"isFavorite"`
 }

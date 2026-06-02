@@ -291,6 +291,39 @@ func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dto
 	}, nil
 }
 
+// DeleteProject deletes a project and ensures the user owns it.
+func (s *ProjectService) DeleteProject(ctx context.Context, userID string, projectID string) error {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	var pgProjectID pgtype.UUID
+	if err := pgProjectID.Scan(projectID); err != nil {
+		return apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil {
+		return apperr.NewNotFound("Project not found.")
+	}
+
+	if project.UserId != pgUserID {
+		return apperr.NewForbidden("You do not have permission to delete this project.")
+	}
+
+	// Delete the project from the DB
+	// Cascading deletes should handle services, deployments, and env vars if configured correctly in DB schema.
+	err = s.repo.DeleteProject(ctx, pgProjectID)
+	if err != nil {
+		log.Printf("ERROR: Failed to delete project %s: %v", projectID, err)
+		return apperr.NewInternal(err, "Failed to delete project.")
+	}
+
+	return nil
+}
+
 // ListProjects returns a paginated list of projects for a user.
 func (s *ProjectService) ListProjects(ctx context.Context, userID string, limit, offset int) ([]dtos.ProjectResponse, error) {
 	var pgUserID pgtype.UUID
@@ -448,6 +481,54 @@ func (s *ProjectService) UpdateProjectSlug(ctx context.Context, userID string, p
 	if err != nil {
 		log.Printf("ERROR: Failed to update project slug: %v", err)
 		return nil, apperr.NewInternal(err, "Failed to update project slug.")
+	}
+
+	return &dtos.ProjectResponse{
+		ID:          updatedProject.ID.String(),
+		Name:        updatedProject.Name,
+		Slug:        updatedProject.Slug,
+		GitRepoUrl:  updatedProject.GitRepoUrl,
+		GitBranch:   updatedProject.GitBranch,
+		GitProvider: updatedProject.GitProvider.String,
+		IsMonorepo:  updatedProject.IsMonorepo,
+		IsFavorite:  updatedProject.IsFavorite,
+		Description: updatedProject.Description.String,
+		CreatedAt:   updatedProject.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+// UpdateProjectDescription updates the description of a project.
+func (s *ProjectService) UpdateProjectDescription(ctx context.Context, userID string, projectID string, description string) (*dtos.ProjectResponse, error) {
+	var pgUserID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID.")
+	}
+
+	var pgProjectID pgtype.UUID
+	if err := pgProjectID.Scan(projectID); err != nil {
+		return nil, apperr.NewBadRequest("Invalid project ID.")
+	}
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil {
+		return nil, apperr.NewNotFound("Project not found.")
+	}
+
+	if project.UserId != pgUserID {
+		return nil, apperr.NewForbidden("You do not have permission to modify this project.")
+	}
+
+	updatedProject, err := s.repo.UpdateProject(ctx, repository.UpdateProjectParams{
+		ID:          pgProjectID,
+		Name:        project.Name,
+		GitBranch:   project.GitBranch,
+		IsMonorepo:  project.IsMonorepo,
+		Description: pgtype.Text{String: description, Valid: description != ""},
+	})
+	if err != nil {
+		log.Printf("ERROR: Failed to update project description: %v", err)
+		return nil, apperr.NewInternal(err, "Failed to update project description.")
 	}
 
 	return &dtos.ProjectResponse{

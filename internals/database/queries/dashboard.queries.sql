@@ -26,6 +26,7 @@ SELECT
                 'gitBranch', p."gitBranch",
                 'isMonorepo', p."isMonorepo",
                 'isFavorite', p."isFavorite",
+                'description', p.description,
                 'createdAt', p."createdAt"
             ))
             FROM (
