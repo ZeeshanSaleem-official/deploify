@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FaGithub, FaGitlab, FaBitbucket } from "react-icons/fa";
 import { FiChevronDown, FiSearch, FiLock, FiGlobe, FiGitBranch, FiLoader } from "react-icons/fi";
 import axiosInstance from "@/lib/axios";
+import { formatTimeAgo } from "@/lib/utils";
 
 type Connection = {
     provider: string;
@@ -64,23 +65,6 @@ const LANG_COLORS: Record<string, string> = {
     Vue: "#41b883",
     Svelte: "#ff3e00",
 };
-
-function formatTimeAgo(dateString: string) {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-    if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
-    const diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours}h ago`;
-    const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 30) return `${diffInDays}d ago`;
-
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 export default function RepositoryBrowser({ connections }: RepositoryBrowserProps) {
     // Determine the default selected provider based on connected ones
