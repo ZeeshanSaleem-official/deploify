@@ -205,6 +205,11 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	var dockerfileBuilder strings.Builder
 	dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
 	
+	// Inject Environment Variables as ARGs and ENVs
+	for k := range cfg.EnvVars {
+		dockerfileBuilder.WriteString(fmt.Sprintf("ARG %s\nENV %s=$%s\n", k, k, k))
+	}
+	
 	if cfg.InstallCommand != "" {
 		dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.InstallCommand))
 	}
@@ -228,9 +233,15 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		return
 	}
 
-	emitLog("info", "build", "Executing: docker build -t "+imageName+" .")
+	buildArgs := []string{"build", "-t", imageName}
+	for k, v := range cfg.EnvVars {
+		buildArgs = append(buildArgs, "--build-arg", fmt.Sprintf("%s=%s", k, v))
+	}
+	buildArgs = append(buildArgs, ".")
+
+	emitLog("info", "build", "Executing: docker build -t "+imageName+" . (with env vars)")
 	
-	if err := e.runCommandArgs(workDir, "docker", []string{"build", "-t", imageName, "."}, nil, stream, "build"); err != nil {
+	if err := e.runCommandArgs(workDir, "docker", buildArgs, nil, stream, "build"); err != nil {
 		fail(fmt.Sprintf("Docker build failed: %v", err), "BUILD_FAILED")
 		return
 	}
@@ -258,19 +269,37 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	// We no longer bind to a host port natively, Traefik handles the routing.
 	hostRule := fmt.Sprintf("Host(`%s.deploify.cloud`)", cfg.Subdomain)
 	
-	runCmdStr := fmt.Sprintf("docker run -d --name %s "+
-		"--network webproxy "+
-		"-l traefik.enable=true "+
-		"-l traefik.http.routers.%s.rule=%s "+
-		"-l traefik.http.routers.%s.entrypoints=websecure "+
-		"-l traefik.http.routers.%s.tls.certresolver=myresolver "+
-		"-l traefik.http.services.%s.loadbalancer.server.port=%d "+
-		"deploify-%s",
-		containerName, containerName, hostRule, containerName, containerName, containerName, internalPort, cfg.DeploymentID)
+	runArgs := []string{
+		"run", "-d", "--name", containerName,
+		"--network", "webproxy",
+		"-l", "traefik.enable=true",
+		"-l", fmt.Sprintf("traefik.http.routers.%s.rule=%s", containerName, hostRule),
+		"-l", fmt.Sprintf("traefik.http.routers.%s.entrypoints=websecure", containerName),
+		"-l", fmt.Sprintf("traefik.http.routers.%s.tls.certresolver=myresolver", containerName),
+		"-l", fmt.Sprintf("traefik.http.services.%s.loadbalancer.server.port=%d", containerName, internalPort),
+	}
 
-	emitLog("info", "deploy", fmt.Sprintf("Executing: %s", runCmdStr))
+	for k, v := range cfg.EnvVars {
+		runArgs = append(runArgs, "-e", fmt.Sprintf("%s=%s", k, v))
+	}
 
-	if err := e.runCommand(workDir, runCmdStr, cfg.EnvVars, stream, "deploy"); err != nil {
+	runArgs = append(runArgs, fmt.Sprintf("deploify-%s", cfg.DeploymentID))
+
+	// For logging, we create a safe string that masks secrets
+	safeLogArgs := make([]string, len(runArgs))
+	copy(safeLogArgs, runArgs)
+	for i, arg := range safeLogArgs {
+		if arg == "-e" && i+1 < len(safeLogArgs) {
+			parts := strings.SplitN(safeLogArgs[i+1], "=", 2)
+			if len(parts) == 2 {
+				safeLogArgs[i+1] = fmt.Sprintf("%s=***", parts[0])
+			}
+		}
+	}
+
+	emitLog("info", "deploy", fmt.Sprintf("Executing: docker %s", strings.Join(safeLogArgs, " ")))
+
+	if err := e.runCommandArgs(workDir, "docker", runArgs, nil, stream, "deploy"); err != nil {
 		fail(fmt.Sprintf("Failed to start container: %v", err), "DEPLOY_FAILED")
 		return
 	}
