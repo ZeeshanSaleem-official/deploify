@@ -32,7 +32,7 @@ function NewProjectFormInner() {
 
     // Auto-scroll logs
     useEffect(() => {
-        let crr = logsEndRef.current;
+        const crr = logsEndRef.current;
         if (crr) { crr.scrollIntoView({ behavior: "smooth" }); }
     }, [deploymentLogs]);
 

@@ -58,8 +58,12 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
             
             const data = await res.json();
             setRepos(data.data || []);
-        } catch (err: any) {
-            setError(err.message || "Failed to fetch repositories.");
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                setError(err.message);
+            } else {
+                setError("Failed to fetch repositories.");
+            }
         } finally {
             setIsLoading(false);
         }
