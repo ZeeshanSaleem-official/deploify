@@ -69,3 +69,24 @@ export interface DeploymentLog {
    level: string;
    timestamp?: string;
 }
+
+export type Connection = {
+    provider: string;
+    providerUsername: string;
+};
+
+export type Repository = {
+    id: number;
+    name: string;
+    fullName: string;
+    private: boolean;
+    htmlUrl: string;
+    description: string;
+    defaultBranch: string;
+    language: string;
+    updatedAt: string;
+};
+
+export interface RepositoryBrowserProps {
+    connections: Connection[];
+}

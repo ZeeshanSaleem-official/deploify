@@ -4,67 +4,11 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { FaGithub, FaGitlab, FaBitbucket } from "react-icons/fa";
 import { FiChevronDown, FiSearch, FiLock, FiGlobe, FiGitBranch, FiLoader } from "react-icons/fi";
-import axiosInstance from "@/lib/axios";
+import { env } from "@/config/env";
 import { formatTimeAgo } from "@/lib/utils";
 
-type Connection = {
-    provider: string;
-    providerUsername: string;
-};
-
-type Repository = {
-    id: number;
-    name: string;
-    fullName: string;
-    private: boolean;
-    htmlUrl: string;
-    description: string;
-    defaultBranch: string;
-    language: string;
-    updatedAt: string;
-};
-
-interface RepositoryBrowserProps {
-    connections: Connection[];
-}
-
-const PROVIDERS = [
-    {
-        id: "github", name: "GitHub", icon: FaGithub,
-        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/github`
-    },
-    {
-        id: "gitlab", name: "GitLab", icon: FaGitlab,
-        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/gitlab`
-    },
-    {
-        id: "bitbucket", name: "Bitbucket", icon: FaBitbucket,
-        connectUrl: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/bitbucket`
-    },
-];
-
-// Language color map for the dot indicator
-const LANG_COLORS: Record<string, string> = {
-    TypeScript: "#3178c6",
-    JavaScript: "#f1e05a",
-    Python: "#3572A5",
-    Go: "#00ADD8",
-    Rust: "#dea584",
-    Java: "#b07219",
-    Ruby: "#701516",
-    PHP: "#4F5D95",
-    "C#": "#178600",
-    "C++": "#f34b7d",
-    C: "#555555",
-    HTML: "#e34c26",
-    CSS: "#563d7c",
-    Shell: "#89e051",
-    Dart: "#00B4AB",
-    Kotlin: "#A97BFF",
-    Swift: "#F05138",
-    Vue: "#41b883",
-    Svelte: "#ff3e00",
-};
+import { Repository, RepositoryBrowserProps } from "@/types";
+import { PROVIDERS, LANG_COLORS } from "@/constants";
 
 export default function RepositoryBrowser({ connections }: RepositoryBrowserProps) {
     // Determine the default selected provider based on connected ones
@@ -99,15 +43,23 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
         setError(null);
         setRepos([]);
         try {
-            const res = await axiosInstance.get(`/oauth/repos?provider=${provider}`);
-            setRepos(res.data.data || []);
-        } catch (err: unknown) {
-            if (err && typeof err === "object" && "response" in err) {
-                const axiosErr = err as { response?: { data?: { error?: string } } };
-                setError(axiosErr.response?.data?.error || "Failed to fetch repositories.");
-            } else {
-                setError("Failed to fetch repositories.");
+            const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/api/v1/oauth/repos?provider=${provider}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+            });
+            
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || "Failed to fetch repositories.");
             }
+            
+            const data = await res.json();
+            setRepos(data.data || []);
+        } catch (err: any) {
+            setError(err.message || "Failed to fetch repositories.");
         } finally {
             setIsLoading(false);
         }
@@ -128,6 +80,8 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
         repo.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         repo.fullName.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    const displayedRepos = searchQuery ? filteredRepos : filteredRepos.slice(0, 5);
 
     return (
         <div className="w-full">
@@ -262,7 +216,7 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
                                     Try again
                                 </button>
                             </div>
-                        ) : filteredRepos.length === 0 ? (
+                        ) : displayedRepos.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-16 text-white/40 gap-2">
                                 <p className="text-sm">
                                     {searchQuery
@@ -272,7 +226,7 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
                             </div>
                         ) : (
                             <div className="divide-y divide-white/6">
-                                {filteredRepos.map((repo) => (
+                                {displayedRepos.map((repo) => (
                                     <div
                                         key={repo.id}
                                         className="flex items-center justify-between px-5 py-4 hover:bg-white/3 transition-colors group"
