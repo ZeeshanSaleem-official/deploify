@@ -50,6 +50,8 @@ jobs:
             REDIS_URL=${{ secrets.REDIS_URL }}
             DATABASE_URL=${{ secrets.DATABASE_URL }}
 
+            ENCRYPTION_KEY=${{ secrets.ENCRYPTION_KEY }}
+
             JWT_SECRET=${{ secrets.JWT_SECRET }}
             COOKIE_DOMAIN=${{ secrets.COOKIE_DOMAIN }}
             
