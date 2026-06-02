@@ -72,9 +72,6 @@ func (s *UserService) GetUserDashboardData(ctx context.Context, id string) (inte
 		return nil, apperr.NewInternal(err, "Failed to retrieve dashboard data.")
 	}
 
-	// dataBytes is a []byte representing a JSON object. We can unmarshal it into a generic map
-	// or return it as json.RawMessage depending on how we want to serialize it.
-	// We'll return it as a raw message to pass it through directly to the client.
 	return json.RawMessage(dataBytes), nil
 }
 
@@ -222,4 +219,4 @@ func (s *UserService) DeleteUserOAuthConnection(ctx context.Context, id string, 
 		return apperr.NewInternal(err, "Failed to delete OAuth connection.")
 	}
 	return nil
-}
+}

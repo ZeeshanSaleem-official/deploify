@@ -45,7 +45,6 @@ SELECT
                 SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects" p2
                 WHERE p2."userId" = u.id
                 ORDER BY p2."createdAt" DESC
-                LIMIT 5
             ) p),
             '[]'::json
         )
