@@ -4,14 +4,15 @@ import { getUserAllProjects } from "@/actions/user.actions";
 import { Project } from "@/types";
 import ProjectNameForm from "@/components/ProjectNameForm";
 import ProjectSlugForm from "@/components/ProjectSlugForm";
-import { formatTimeAgo } from "@/lib/utils";
+import ProjectDescriptionForm from "@/components/ProjectDescriptionForm";
+import DeleteProjectCard from "@/components/DeleteProjectCard";
 
-export default async function ProjectSettingsPage({ params }: { params: Promise<{ projectId: string }> }) {
-   const { projectId } = await params;
+export default async function ProjectSettingsPage({ params }: { params: Promise<{ projectSlug: string }> }) {
+   const { projectSlug } = await params;
    const projects = await getUserAllProjects();
    if (!projects) return null;
 
-   const project = projects.find((p: Project) => p.id === projectId || p.slug === projectId);
+   const project = projects.find((p: Project) => p.slug === projectSlug);
    if (!project) return <div className="p-10 text-white">Project not found</div>;
 
    return (
@@ -24,13 +25,19 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
 
                {/* Project Name Card */}
                <ProjectNameForm
-                  projectId={projectId}
+                  projectId={project.id}
                   currentName={project.name}
+               />
+
+               {/* Project Description Card */}
+               <ProjectDescriptionForm
+                  projectId={project.id}
+                  currentDescription={project.description || ""}
                />
 
                {/* Preview Deployment Suffix Card */}
                <ProjectSlugForm
-                  projectId={projectId}
+                  projectId={project.id}
                   currentSlug={project.slug}
                />
 
@@ -64,29 +71,11 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
                </section>
 
                {/* Delete Project Card */}
-               <section className="border border-red-500/40 rounded-xl bg-black overflow-hidden flex flex-col mt-8">
-                  <div className="p-6">
-                     <h2 className="text-[18px] font-semibold text-white mb-2">Delete Project</h2>
-                     <p className="text-[14px] text-white/60 mb-6">
-                        Permanently delete this project and all deployments, domains, environment variables, and settings.
-                     </p>
-
-                     <div className="flex items-center gap-4 bg-[#0a0a0a] border border-white/10 rounded-xl p-4 w-fit">
-                        <div className="w-24 h-16 bg-[#111] border border-white/5 rounded-lg flex items-center justify-center overflow-hidden">
-                           <div className="text-[10px] text-white/20 font-mono">Preview</div>
-                        </div>
-                        <div className="flex flex-col">
-                           <span className="text-[14px] font-medium text-white">{project.name}</span>
-                           <span className="text-[12px] text-white/50">Last updated {formatTimeAgo(project.createdAt)}</span>
-                        </div>
-                     </div>
-                  </div>
-                  <div className="bg-[#2a0808]/40 border-t border-red-500/40 px-6 py-3 flex justify-end">
-                     <button className="bg-red-600 hover:bg-red-700 text-white text-[13px] font-medium px-4 py-1.5 rounded-md transition-colors">
-                        Delete Project
-                     </button>
-                  </div>
-               </section>
+               <DeleteProjectCard
+                  projectId={project.id}
+                  projectName={project.name}
+                  createdAt={project.createdAt}
+               />
 
             </div>
          </main>
