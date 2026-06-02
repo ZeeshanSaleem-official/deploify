@@ -864,7 +864,7 @@ export default function AIPage() {
                             onSubmit={handleSubmit}
                             className="w-full max-w-2xl"
                         >
-                            <div className="relative rounded-2xl border border-white/15 bg-[#0a0a0a] shadow-2xl shadow-black/50 transition-all duration-300 focus-within:border-white/30 focus-within:shadow-cyan-500/5">
+                            <div className="flex flex-col rounded-2xl border border-white/15 bg-[#0a0a0a] shadow-2xl shadow-black/50 transition-all duration-300 focus-within:border-white/30 focus-within:shadow-cyan-500/5">
                                 <textarea
                                     ref={textareaRef}
                                     value={input}
@@ -872,10 +872,10 @@ export default function AIPage() {
                                     onKeyDown={handleKeyDown}
                                     placeholder="Ask Deploify AI anything..."
                                     rows={1}
-                                    className="w-full bg-transparent text-white placeholder-white/30 px-5 pt-4 pb-12 text-[15px] outline-none"
+                                    className="w-full bg-transparent text-white placeholder-white/30 px-5 pt-4 pb-2 text-[15px] outline-none hide-scrollbar resize-none"
                                     id="ai-input-initial"
                                 />
-                                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                                <div className="px-3 pb-3 flex items-center justify-between">
                                     <ModelSelector
                                         selectedModel={selectedModel}
                                         onSelect={setSelectedModel}
@@ -989,7 +989,7 @@ export default function AIPage() {
                                 placeholder="Ask a follow-up..."
                                 rows={1}
                                 disabled={isStreaming}
-                                className="w-full bg-transparent text-white placeholder-white/30 pl-4 pr-12 py-3 text-[14px] resize-none outline-none max-h-[160px] disabled:opacity-50"
+                                className="w-full bg-transparent text-white placeholder-white/30 pl-4 pr-12 py-3 text-[14px] resize-none outline-none max-h-[160px] disabled:opacity-50 hide-scrollbar"
                                 id="ai-input-chat"
                             />
                             {isStreaming ? (
@@ -1068,6 +1068,13 @@ export default function AIPage() {
                 }
                 .animate-blink {
                     animation: blink 0.8s ease-in-out infinite;
+                }
+                .hide-scrollbar::-webkit-scrollbar {
+                    display: none;
+                }
+                .hide-scrollbar {
+                    -ms-overflow-style: none;
+                    scrollbar-width: none;
                 }
             `}</style>
         </div>
