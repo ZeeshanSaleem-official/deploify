@@ -41,3 +41,31 @@ export interface UserData {
    user: User;
    connections: OauthConnection[];
 }
+
+export interface Service {
+   name: string;
+   rootDirectory: string;
+   serviceType: string;
+   framework: string;
+   runtime: string;
+   runtimeVersion: string;
+   installCommand: string;
+   buildCommand: string;
+   startCommand: string;
+   outputDirectory: string;
+   port: number;
+}
+
+export interface AnalysisResult {
+   repoName: string;
+   gitBranch: string;
+   isMonorepo: boolean;
+   services: Service[];
+   cloneDir: string;
+}
+
+export interface DeploymentLog {
+   message: string;
+   level: string;
+   timestamp?: string;
+}

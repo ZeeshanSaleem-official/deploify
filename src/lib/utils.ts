@@ -14,3 +14,16 @@ export function formatTimeAgo(dateString: string) {
 
    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+export const getRepoDisplayName = (fullUrl: string) => {
+    try {
+        const urlObj = new URL(fullUrl);
+        const pathParts = urlObj.pathname.split('/').filter(Boolean);
+        if (pathParts.length >= 2) {
+            return `${pathParts[0]}/${pathParts[1].replace('.git', '')}`;
+        }
+        return fullUrl;
+    } catch {
+        return fullUrl;
+    }
+};

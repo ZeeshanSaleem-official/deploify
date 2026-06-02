@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FiChevronDown, FiInfo } from "react-icons/fi";
-import { Service } from "@/app/new-project/page";
+import { Service } from "@/types";
 
 interface BuildSettingsProps {
     svc: Service;
@@ -27,52 +27,51 @@ export default function BuildSettings({ svc, index, updateService }: BuildSettin
                 <div className="overflow-hidden">
                     <div className="px-5 pb-5 pt-4 bg-transparent space-y-5">
                         {/* Build Command */}
-                    <div>
-                        <div className="flex items-center mb-2">
-                            <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Build Command</label>
-                            <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
-                        </div>
-                        <input
-                            type="text"
-                            value={svc.buildCommand}
-                            onChange={(e) => updateService(index, "buildCommand", e.target.value)}
-                            placeholder="'npm run build' or 'next build'"
-                            className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
-                        />
-                    </div>
-
-                    {/* Install Command */}
-                    <div>
-                        <div className="flex items-center mb-2">
-                            <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Install Command</label>
-                            <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
-                        </div>
-                        <input
-                            type="text"
-                            value={svc.installCommand}
-                            onChange={(e) => updateService(index, "installCommand", e.target.value)}
-                            placeholder="'npm install'"
-                            className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
-                        />
-                    </div>
-
-                    {/* Output Directory or Start Command */}
-                    {svc.serviceType === "static_site" ? (
                         <div>
                             <div className="flex items-center mb-2">
-                                <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Output Directory</label>
+                                <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Build Command</label>
                                 <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
                             </div>
                             <input
                                 type="text"
-                                value={svc.outputDirectory}
-                                onChange={(e) => updateService(index, "outputDirectory", e.target.value)}
-                                placeholder="Next.js default"
+                                value={svc.buildCommand}
+                                onChange={(e) => updateService(index, "buildCommand", e.target.value)}
+                                placeholder="'npm run build' or 'next build'"
                                 className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
                             />
                         </div>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-4">
+
+                        {/* Install Command */}
+                        <div>
+                            <div className="flex items-center mb-2">
+                                <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Install Command</label>
+                                <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
+                            </div>
+                            <input
+                                type="text"
+                                value={svc.installCommand}
+                                onChange={(e) => updateService(index, "installCommand", e.target.value)}
+                                placeholder="'npm install'"
+                                className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
+                            />
+                        </div>
+
+                        {/* Output Directory or Start Command */}
+                        {svc.serviceType === "static_site" ? (
+                            <div>
+                                <div className="flex items-center mb-2">
+                                    <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Output Directory</label>
+                                    <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
+                                </div>
+                                <input
+                                    type="text"
+                                    value={svc.outputDirectory}
+                                    onChange={(e) => updateService(index, "outputDirectory", e.target.value)}
+                                    placeholder="Next.js default"
+                                    className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
+                                />
+                            </div>
+                        ) : (
                             <div>
                                 <div className="flex items-center mb-2">
                                     <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Start Command</label>
@@ -86,20 +85,7 @@ export default function BuildSettings({ svc, index, updateService }: BuildSettin
                                     className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
                                 />
                             </div>
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Port</label>
-                                    <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
-                                </div>
-                                <input
-                                    type="number"
-                                    value={svc.port}
-                                    onChange={(e) => updateService(index, "port", parseInt(e.target.value) || 3000)}
-                                    className="w-full px-3 py-2.5 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-white focus:border-white/30 outline-none transition-colors"
-                                />
-                            </div>
-                        </div>
-                    )}
+                        )}
                     </div>
                 </div>
             </div>
