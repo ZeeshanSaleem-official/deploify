@@ -316,7 +316,7 @@ export default function RepositoryBrowser({ connections }: RepositoryBrowserProp
                                         </div>
 
                                         <Link
-                                            href={`/dashboard/new?repoUrl=${encodeURIComponent(repo.htmlUrl)}`}
+                                            href={`/new-project?url=${encodeURIComponent(repo.htmlUrl)}`}
                                             className="ml-4 px-4 py-1.5 bg-white text-black text-[13px] font-semibold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-200 shrink-0"
                                         >
                                             Import
