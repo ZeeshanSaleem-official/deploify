@@ -51,6 +51,11 @@ type Config struct {
 	CloudinaryCloudName string
 	CloudinaryAPIKey    string
 	CloudinaryAPISecret string
+
+	// Master Databases
+	PostgresMasterUrl string
+	MysqlMasterUrl    string
+	MongoMasterUrl    string
 }
 
 func LoadEnv() *Config {
@@ -90,6 +95,10 @@ func LoadEnv() *Config {
 		CloudinaryCloudName:    mustGet("CLOUDINARY_CLOUD_NAME"),
 		CloudinaryAPIKey:       mustGet("CLOUDINARY_API_KEY"),
 		CloudinaryAPISecret:    mustGet("CLOUDINARY_API_SECRET"),
+
+		PostgresMasterUrl: mustGet("POSTGRES_MASTER_URL"),
+		MysqlMasterUrl:    mustGet("MYSQL_MASTER_URL"),
+		MongoMasterUrl:    mustGet("MONGO_MASTER_URL"),
 	}
 }
 

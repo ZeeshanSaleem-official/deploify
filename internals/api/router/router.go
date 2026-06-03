@@ -40,6 +40,9 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	userService := services.NewUserService(repo, config.NewCloudinaryConfig(envs))
 	userHandler := handlers.NewUserHandler(userService, envs)
 
+	userDbService := services.NewUserDbService(repo, envs)
+	userDbHandler := handlers.NewUserDbHandler(userDbService)
+
 	// Deployment Engine (shared, thread-safe)
 	engine := deployer.NewEngine(repo)
 
@@ -53,6 +56,7 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 		r.Mount("/users", UserRoutes(userHandler, envs))
 		r.Mount("/projects", ProjectRoutes(projectHandler, envs))
 		r.Mount("/deployments", DeploymentRoutes(projectHandler, envs))
+		r.Mount("/user-databases", UserDbRoutes(userDbHandler, envs))
 	})
 
 	return r

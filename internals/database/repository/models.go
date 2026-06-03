@@ -259,6 +259,16 @@ type User struct {
 	UpdatedAt              pgtype.Timestamptz `json:"updatedAt"`
 }
 
+type UserDatabase struct {
+	ID            pgtype.UUID        `json:"id"`
+	UserId        pgtype.UUID        `json:"userId"`
+	Engine        string             `json:"engine"`
+	DbName        string             `json:"dbName"`
+	ConnectionUrl string             `json:"connectionUrl"`
+	CreatedAt     pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt     pgtype.Timestamptz `json:"updatedAt"`
+}
+
 type UserOauthConnection struct {
 	ID                           pgtype.UUID        `json:"id"`
 	UserId                       pgtype.UUID        `json:"userId"`

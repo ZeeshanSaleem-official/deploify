@@ -75,6 +75,11 @@ jobs:
             CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }}
             CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
             CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+
+            POSTGRES_MASTER_URL=${{ secrets.POSTGRES_MASTER_URL }}
+            MYSQL_MASTER_URL=${{ secrets.MYSQL_MASTER_URL }}
+            MONGO_MASTER_URL=${{ secrets.MONGO_MASTER_URL }}
+            
             EOF
             docker compose pull
             docker compose up -d
