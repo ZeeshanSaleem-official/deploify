@@ -89,7 +89,7 @@ const QuickstartContent = () => (
 
       <h3 className="text-xl font-semibold text-white mt-8 mb-3">1. Connect Your Repository</h3>
       <p className="text-zinc-400 leading-relaxed mb-4">
-         Log in to your dashboard and click "New Project". Authenticate with your preferred Git provider.
+         Log in to your dashboard and click &quot;New Project&quot;. Authenticate with your preferred Git provider.
       </p>
 
       <div className="relative group">
@@ -101,7 +101,7 @@ const QuickstartContent = () => (
                <div className="w-3 h-3 rounded-full bg-green-500"></div>
             </div>
             <div className="text-zinc-300">
-               <span className="text-purple-400">~/projects</span> $ git commit -m "initial commit"
+               <span className="text-purple-400">~/projects</span> $ git commit -m &quot;initial commit&quot;
                <br />
                <span className="text-purple-400">~/projects</span> $ git push origin main
             </div>

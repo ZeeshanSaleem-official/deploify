@@ -7,6 +7,7 @@ import { FaCalendar, FaClock, FaBookOpen } from "react-icons/fa";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
+import Image from "next/image";
 
 if (typeof window !== "undefined") {
    gsap.registerPlugin(ScrollTrigger);
@@ -96,7 +97,7 @@ export default function BlogsPage() {
                            <div className="relative h-full bg-[#121214]/90 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/5 flex flex-col">
 
                               <div className="h-56 w-full opacity-80 group-hover:opacity-100 transition-opacity duration-500 relative overflow-hidden bg-[#121214]">
-                                 <img src={blog.image} alt={blog.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                 <Image fill src={blog.image} alt={blog.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                                  <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-md border border-white/10 rounded-full text-xs font-bold text-white uppercase tracking-wider z-10">
                                     {blog.category}
                                  </div>

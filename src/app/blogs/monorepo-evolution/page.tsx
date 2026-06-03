@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import TableOfContents from "@/components/TableOfContents";
+import Image from "next/image";
 
 export default function MonorepoEvolutionBlog() {
    return (
@@ -36,13 +37,13 @@ export default function MonorepoEvolutionBlog() {
                            Architecture
                         </div>
                         <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-8 leading-tight tracking-tight">
-                           The Evolution of Monorepos: Why Microservices Don't Mean Macro-Headaches
+                           The Evolution of Monorepos: Why Microservices Don&apos;t Mean Macro-Headaches
                         </h1>
 
                         <div className="flex flex-wrap items-center justify-center gap-6 text-zinc-400 text-sm font-medium">
                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full p-px">
-                                 <img src="/profile_pic.webp" alt="Muhammad Ismail" className="w-full h-full rounded-full object-cover" />
+                              <div className="relative w-8 h-8 rounded-full p-px">
+                                 <Image fill src="/profile_pic.webp" alt="Muhammad Ismail" className="absolute inset-0 w-full h-full rounded-full object-cover" />
                               </div>
                               <span className="text-white">Muhammad Ismail</span>
                            </div>
@@ -61,7 +62,7 @@ export default function MonorepoEvolutionBlog() {
 
                      {/* Hero Image */}
                      <div className="w-full aspect-video md:h-[500px] md:aspect-auto rounded-3xl mb-16 relative overflow-hidden border border-white/10 shadow-2xl shadow-purple-500/10 bg-[#121214]">
-                        <img src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/The_Evolution_of_Monorepos_gy0zkw.webp" alt="The Evolution of Monorepos" className="absolute inset-0 w-full h-full object-cover" />
+                        <Image fill src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/The_Evolution_of_Monorepos_gy0zkw.webp" alt="The Evolution of Monorepos" className="absolute inset-0 w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-[#09090b]/80"></div>
                      </div>
 
@@ -73,7 +74,7 @@ export default function MonorepoEvolutionBlog() {
 
                         <h2 id="fragmentation" className="text-3xl font-bold text-white mt-12 mb-6 font-sans">The Fragmentation Problem</h2>
                         <p>
-                           To understand why monorepos have become the standard, we must first look at the problem they solve. When the industry aggressively shifted towards microservices in the mid-2010s, the default approach was "polyrepo"—one repository per service. If your application had a frontend, a user API, a billing API, and an email worker, you had four repositories.
+                           To understand why monorepos have become the standard, we must first look at the problem they solve. When the industry aggressively shifted towards microservices in the mid-2010s, the default approach was &quot;polyrepo&quot;—one repository per service. If your application had a frontend, a user API, a billing API, and an email worker, you had four repositories.
                         </p>
                         <p>
                            Initially, this felt liberating. Teams could work independently, CI/CD pipelines were fast, and deployments were isolated. But as systems scaled from four services to forty, the polyrepo approach introduced a new class of macro-headaches: dependency hell.

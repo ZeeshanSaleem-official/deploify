@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import TableOfContents from "@/components/TableOfContents";
+import Image from "next/image";
 
 export default function EndOfEnvFilesBlog() {
    return (
@@ -40,8 +41,8 @@ export default function EndOfEnvFilesBlog() {
 
                         <div className="flex flex-wrap items-center justify-center gap-6 text-zinc-400 text-sm font-medium">
                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full p-px">
-                                 <img src="/profile_pic.webp" alt="Muhammad Ismail" className="w-full h-full rounded-full object-cover" />
+                              <div className="relative w-8 h-8 rounded-full p-px">
+                                 <Image fill src="/profile_pic.webp" alt="Muhammad Ismail" className="absolute inset-0 w-full h-full rounded-full object-cover" />
                               </div>
                               <span className="text-white">Muhammad Ismail</span>
                            </div>
@@ -59,7 +60,7 @@ export default function EndOfEnvFilesBlog() {
                      </div>
 
                      <div className="w-full aspect-video md:h-[500px] md:aspect-auto rounded-3xl mb-16 relative overflow-hidden border border-white/10 shadow-2xl shadow-purple-500/10 bg-[#121214]">
-                        <img src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/The_End_of_the.env_File_n14f6m.webp" alt="The End of the .env File" className="absolute inset-0 w-full h-full object-cover" />
+                        <Image fill src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/The_End_of_the.env_File_n14f6m.webp" alt="The End of the .env File" className="absolute inset-0 w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-[#09090b]/80"></div>
                      </div>
 
@@ -80,7 +81,7 @@ export default function EndOfEnvFilesBlog() {
                         </p>
                         <ul className="list-disc pl-8 space-y-2 mt-4 font-sans">
                            <li><strong>Accidental Commits:</strong> A developer forgets to add `.env` to their `.gitignore`, pushing production credentials to a public repository.</li>
-                           <li><strong>Local Machine Breaches:</strong> If a developer's laptop is compromised, the attacker has instant access to plain text credentials for every project the developer works on.</li>
+                           <li><strong>Local Machine Breaches:</strong> If a developer&apos;s laptop is compromised, the attacker has instant access to plain text credentials for every project the developer works on.</li>
                            <li><strong>Server Intrusions:</strong> If an attacker gains even limited read access to your production server via a path traversal vulnerability, reading the `.env` file grants them the keys to your entire kingdom (database, email provider, payment gateway).</li>
                         </ul>
 
@@ -103,10 +104,10 @@ export default function EndOfEnvFilesBlog() {
                            When using a modern platform, developers input their environment variables into a secure UI dashboard. The moment the variable is saved, the platform encrypts it using strong asymmetric encryption before writing it to the database. The plain text value is immediately discarded.
                         </p>
                         <p>
-                           During a deployment, the PaaS runtime injects these encrypted variables directly into the isolated build and runtime environments. The container's operating system registers them as true environment variables in memory.
+                           During a deployment, the PaaS runtime injects these encrypted variables directly into the isolated build and runtime environments. The container&apos;s operating system registers them as true environment variables in memory.
                         </p>
                         <p>
-                           If an attacker manages to exploit a vulnerability in your application and gains access to the container's filesystem, they will find no `.env` file to steal. The secrets exist only in the volatile memory space of the running process.
+                           If an attacker manages to exploit a vulnerability in your application and gains access to the container&apos;s filesystem, they will find no `.env` file to steal. The secrets exist only in the volatile memory space of the running process.
                         </p>
 
                         <h2 id="practices" className="text-3xl font-bold text-white mt-12 mb-6 font-sans">Best Practices for the Modern Developer</h2>
@@ -121,7 +122,7 @@ export default function EndOfEnvFilesBlog() {
 
                         <h2 id="conclusion" className="text-3xl font-bold text-white mt-12 mb-6 font-sans">Conclusion</h2>
                         <p>
-                           The `.env` file served us well during the transition to twelve-factor applications, but its time has passed. By leveraging modern deployment platforms that treat secret management as a first-class citizen, engineering teams can achieve enterprise-grade security without sacrificing developer velocity. It's time to stop storing the keys to your kingdom in plain text.
+                           The `.env` file served us well during the transition to twelve-factor applications, but its time has passed. By leveraging modern deployment platforms that treat secret management as a first-class citizen, engineering teams can achieve enterprise-grade security without sacrificing developer velocity. It&apos;s time to stop storing the keys to your kingdom in plain text.
                         </p>
                      </article>
                   </div>

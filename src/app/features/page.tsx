@@ -79,7 +79,7 @@ export default function FeaturesPage() {
          );
 
          // Grid Animation
-         featureCardsRef.current.forEach((card, index) => {
+         featureCardsRef.current.forEach((card) => {
             if (!card) return;
             gsap.fromTo(
                card,
@@ -161,7 +161,7 @@ export default function FeaturesPage() {
                         </div>
                         <div className="bg-white/5 border border-white/10 rounded-lg p-5">
                            <div className="text-zinc-400 text-sm mb-1">SSL Certificate</div>
-                           <div className="text-white font-semibold">Managed Let's Encrypt</div>
+                           <div className="text-white font-semibold">Managed Let&apos;s Encrypt</div>
                         </div>
                         <div className="bg-white/5 border border-white/10 rounded-lg p-5">
                            <div className="text-zinc-400 text-sm mb-1">Environment Vars</div>

@@ -74,7 +74,7 @@ export default function AboutPage() {
          }
 
          // Values Grid Animation
-         cardsRef.current.forEach((card, index) => {
+         cardsRef.current.forEach((card) => {
             if (!card) return;
             gsap.fromTo(
                card,
@@ -132,7 +132,7 @@ export default function AboutPage() {
                      Empowering teams to ship <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">faster</span>.
                   </h1>
                   <p className="hero-elem text-xl text-zinc-400 leading-relaxed max-w-2xl mx-auto">
-                     We believe that deploying software shouldn't be the hardest part of building it. Deploify exists to remove infrastructure friction from the creative process.
+                     We believe that deploying software shouldn&apos;t be the hardest part of building it. Deploify exists to remove infrastructure friction from the creative process.
                   </p>
                </div>
             </div>
@@ -217,7 +217,7 @@ export default function AboutPage() {
                      <div className="absolute inset-0 bg-linear-to-r from-purple-500/10 to-blue-500/10" />
                      <h2 className="relative z-10 text-3xl md:text-5xl font-bold text-white mb-6">Join us on our mission</h2>
                      <p className="relative z-10 text-xl text-zinc-400 mb-10 max-w-2xl mx-auto">
-                        Whether you want to deploy your next big idea or join our team to help build the future of the web, we'd love to hear from you.
+                        Whether you want to deploy your next big idea or join our team to help build the future of the web, we&apos;d love to hear from you.
                      </p>
                      <div className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4">
                         <Link href="/register" className="px-8 py-4 rounded-full bg-white text-black font-semibold hover:scale-105 transition-transform duration-200">

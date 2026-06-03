@@ -4,10 +4,6 @@ import Footer from "@/components/Footer";
 import TableOfContents from "@/components/TableOfContents";
 import {
    FaFileSignature,
-   FaKey,
-   FaBan,
-   FaCode,
-   FaCloud,
    FaExclamationTriangle,
    FaDoorOpen,
    FaCheckCircle,
@@ -44,7 +40,7 @@ export default function TermsOfUse() {
          content: (
             <div className="space-y-6">
                <p className="text-zinc-300 text-lg leading-relaxed">
-                  To use Deploify's core features, you must register for an account. You explicitly agree to:
+                  To use Deploify&apos;s core features, you must register for an account. You explicitly agree to:
                </p>
                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="bg-[#121214]/60 border border-white/10 p-5 rounded-xl">
@@ -137,7 +133,7 @@ export default function TermsOfUse() {
          content: (
             <div className="space-y-4">
                <p className="text-zinc-300 text-lg leading-relaxed">
-                  We strive to provide maximum uptime and reliable zero-downtime deployments. However, the platform is provided on an <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">"as is"</strong> and <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">"as available"</strong> basis.
+                  We strive to provide maximum uptime and reliable zero-downtime deployments. However, the platform is provided on an <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">&quot;as is&quot;</strong> and <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">&quot;as available&quot;</strong> basis.
                </p>
                <p className="text-zinc-400 leading-relaxed">
                   We reserve the right to modify, suspend, or discontinue any part of the service at any time for maintenance, security upgrades, or operational reasons. We will always attempt to provide advance notice for scheduled maintenance windows.

@@ -4,14 +4,10 @@ import Footer from "@/components/Footer";
 import TableOfContents from "@/components/TableOfContents";
 import {
    FaShieldAlt,
-   FaDatabase,
    FaUserShield,
    FaServer,
    FaCodeBranch,
    FaLock,
-   FaEnvelope,
-   FaCogs,
-   FaTrashAlt,
    FaCheckCircle
 } from "react-icons/fa";
 

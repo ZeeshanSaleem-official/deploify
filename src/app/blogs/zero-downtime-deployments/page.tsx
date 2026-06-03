@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import TableOfContents from "@/components/TableOfContents";
+import Image from "next/image";
 
 export default function ZeroDowntimeBlog() {
    return (
@@ -40,8 +41,8 @@ export default function ZeroDowntimeBlog() {
 
                         <div className="flex flex-wrap items-center justify-center gap-6 text-zinc-400 text-sm font-medium">
                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full p-px">
-                                 <img src="/profile_pic.webp" alt="Muhammad Ismail" className="w-full h-full rounded-full object-cover" />
+                              <div className="relative w-8 h-8 rounded-full p-px">
+                                 <Image fill src="/profile_pic.webp" alt="Muhammad Ismail" className="absolute inset-0 w-full h-full rounded-full object-cover" />
                               </div>
                               <span className="text-white">Muhammad Ismail</span>
                            </div>
@@ -59,13 +60,13 @@ export default function ZeroDowntimeBlog() {
                      </div>
 
                      <div className="w-full aspect-vide md:h-[500px] md:aspect-auto rounded-3xl mb-16 relative overflow-hidden border border-white/10 shadow-2xl shadow-emerald-500/10 bg-[#121214]">
-                        <img src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/Mastering_Zero-Downtime_Deployments_cvuuzu.webp" alt="Mastering Zero-Downtime Deployments" className="absolute inset-0 w-full h-full object-cover" />
+                        <Image fill src="https://res.cloudinary.com/drq4d1siw/image/upload/v1780475303/Mastering_Zero-Downtime_Deployments_cvuuzu.webp" alt="Mastering Zero-Downtime Deployments" className="absolute inset-0 w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-[#09090b]/80"></div>
                      </div>
 
                      <article className="prose prose-invert prose-lg max-w-none space-y-8 text-lg text-zinc-300 leading-relaxed font-serif">
                         <p className="text-xl text-zinc-400 font-sans italic">
-                           "We will be undergoing scheduled maintenance tonight from 2 AM to 4 AM." For anyone who developed software in the 2000s and early 2010s, this phrase brings back traumatic memories. Today, users expect applications to be available 24/7/365. The era of the maintenance window is dead. Welcome to the era of zero-downtime deployments.
+                           &quot;We will be undergoing scheduled maintenance tonight from 2 AM to 4 AM.&quot; For anyone who developed software in the 2000s and early 2010s, this phrase brings back traumatic memories. Today, users expect applications to be available 24/7/365. The era of the maintenance window is dead. Welcome to the era of zero-downtime deployments.
                         </p>
 
                         <h2 id="what-is" className="text-3xl font-bold text-white mt-12 mb-6 font-sans">What is Zero-Downtime Deployment?</h2>
@@ -105,10 +106,10 @@ export default function ZeroDowntimeBlog() {
                            The critical component in a zero-downtime deployment is the reverse proxy (like NGINX, HAProxy, or modern edge proxies like Envoy and Cloudflare). The proxy sits between the internet and your application containers.
                         </p>
                         <p>
-                           When a new container starts, the proxy doesn't immediately send it traffic. It relies on a <strong>Health Check</strong>. The proxy pings a specific endpoint (e.g., `/health`) every few seconds. Only when the container responds with a 200 OK does the proxy add it to the active pool.
+                           When a new container starts, the proxy doesn&apos;t immediately send it traffic. It relies on a <strong>Health Check</strong>. The proxy pings a specific endpoint (e.g., `/health`) every few seconds. Only when the container responds with a 200 OK does the proxy add it to the active pool.
                         </p>
                         <p>
-                           Equally important is <strong>Connection Draining</strong>. When an old container needs to be spun down, the proxy stops sending it *new* requests, but allows existing, in-flight requests to finish before sending the SIGTERM signal to kill the container. This ensures that a user uploading a file doesn't get disconnected mid-upload simply because a deployment occurred.
+                           Equally important is <strong>Connection Draining</strong>. When an old container needs to be spun down, the proxy stops sending it *new* requests, but allows existing, in-flight requests to finish before sending the SIGTERM signal to kill the container. This ensures that a user uploading a file doesn&apos;t get disconnected mid-upload simply because a deployment occurred.
                         </p>
 
                         <h2 id="paas" className="text-3xl font-bold text-white mt-12 mb-6 font-sans">PaaS: Democratizing Zero-Downtime</h2>
@@ -116,7 +117,7 @@ export default function ZeroDowntimeBlog() {
                            Configuring health checks, connection draining, and load balancer state transitions in Kubernetes is a full-time job. This is where modern PaaS solutions step in.
                         </p>
                         <p>
-                           Platforms like Deploify abstract this entire orchestration dance. When a user pushes code, the PaaS provisions an isolated build container, creates the immutable image, and deploys it to the edge. The platform's internal ingress controllers automatically handle the health checking and connection draining.
+                           Platforms like Deploify abstract this entire orchestration dance. When a user pushes code, the PaaS provisions an isolated build container, creates the immutable image, and deploys it to the edge. The platform&apos;s internal ingress controllers automatically handle the health checking and connection draining.
                         </p>
                         <p>
                            The developer simply types `git push`. The platform handles the magic. By removing the need to configure NGINX manually, engineering teams can focus entirely on shipping product features rather than writing infrastructure-as-code scripts.

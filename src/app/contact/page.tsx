@@ -84,10 +84,10 @@ export default function ContactPage() {
                <div className="text-center max-w-3xl mx-auto">
                   <div className="hero-elem inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-purple-300 mb-8 backdrop-blur-md">
                      <FaComments className="text-blue-400" />
-                     We're here to help
+                     We&apos;re here to help
                   </div>
                   <h1 className="hero-elem text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
-                     Let's start a <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">conversation</span>.
+                     Let&apos;s start a <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">conversation</span>.
                   </h1>
                   <p className="hero-elem text-xl text-zinc-400 leading-relaxed">
                      Whether you have a question about features, pricing, need a demo, or anything else, our team is ready to answer all your questions.
@@ -104,7 +104,7 @@ export default function ContactPage() {
                      <div>
                         <h3 className="text-2xl font-bold text-white mb-6">Chat with us</h3>
                         <p className="text-zinc-400 mb-8 leading-relaxed">
-                           Speak to our friendly team. We're actively shaping Deploify based on your feedback and feature requests.
+                           Speak to our friendly team. We&apos;re actively shaping Deploify based on your feedback and feature requests.
                         </p>
                         
                         <div className="space-y-6">
