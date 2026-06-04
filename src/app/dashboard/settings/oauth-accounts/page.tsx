@@ -31,12 +31,14 @@ const PROVIDERS = [
 export default function OAuthAccountsSettings() {
    const confirmAction = useConfirmAction();
    const [connections, setConnections] = useState<Connection[]>([]);
+   const [hasPassword, setHasPassword] = useState(false);
    const [isLoading, setIsLoading] = useState(true);
 
    const fetchConnections = useCallback(async () => {
       try {
          const res = await axiosInstance.get("/users/me/dashboard");
          setConnections(res.data.data?.connections || []);
+         setHasPassword(res.data.data?.user?.hasPassword || false);
       } catch {
          toast.error("Failed to load OAuth connections.");
       } finally {
@@ -49,6 +51,11 @@ export default function OAuthAccountsSettings() {
    }, [fetchConnections]);
 
    const handleDeleteConnection = useCallback((provider: string, providerName: string) => {
+      if (connections.length === 1 && !hasPassword) {
+         toast.error("You must set a password in Account Settings before disconnecting your only login method.");
+         return;
+      }
+
       confirmAction({
          title: `Disconnect ${providerName}`,
          description: `Are you sure you want to disconnect your ${providerName} account? This will remove your ability to import repositories from this provider.`,
@@ -67,7 +74,7 @@ export default function OAuthAccountsSettings() {
             }
          }
       });
-   }, [confirmAction]);
+   }, [confirmAction, connections.length, hasPassword]);
 
    if (isLoading) {
       return (
