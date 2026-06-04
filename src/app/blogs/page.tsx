@@ -50,13 +50,37 @@ export default function BlogsPage() {
    const gridRef = useRef<HTMLDivElement>(null);
 
    useEffect(() => {
-      if (gridRef.current) {
+      const ctx = gsap.context(() => {
+         // Hero Animation
          gsap.fromTo(
-            ".blog-card",
-            { opacity: 0, y: 30 },
-            { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" }
+            ".hero-elem",
+            { opacity: 0, y: 40 },
+            { opacity: 1, y: 0, duration: 1, stagger: 0.15, ease: "power3.out" }
          );
-      }
+
+         // Blog Cards Animation
+         if (gridRef.current) {
+            gsap.fromTo(
+               ".blog-card",
+               { opacity: 0, y: 40, scale: 0.95 },
+               {
+                  opacity: 1, 
+                  y: 0, 
+                  scale: 1,
+                  duration: 0.8, 
+                  stagger: 0.15, 
+                  ease: "power2.out",
+                  scrollTrigger: {
+                     trigger: gridRef.current,
+                     start: "top 85%",
+                     toggleActions: "play none none reverse",
+                  }
+               }
+            );
+         }
+      });
+
+      return () => ctx.revert();
    }, []);
 
    return (
@@ -78,10 +102,16 @@ export default function BlogsPage() {
                      <FaBookOpen className="text-purple-400" />
                      Engineering Blog
                   </div>
-                  <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
-                     Insights on <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">Infrastructure</span>.
+                  <h1 className="hero-elem text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
+                     Insights on
+                     <p
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                     >
+                        <span className="italic font-normal">Infrastructure</span>
+                     </p>
                   </h1>
-                  <p className="text-xl text-zinc-400 leading-relaxed">
+                  <p className="text-xl text-neutral-400 leading-relaxed">
                      Deep dives, technical tutorials, and architectural patterns from the engineers building the future of deployment.
                   </p>
                </div>

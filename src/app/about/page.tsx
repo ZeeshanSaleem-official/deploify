@@ -7,6 +7,7 @@ import { FaHeart, FaBolt, FaShieldAlt, FaUsers, FaGlobe, FaCode } from "react-ic
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
+import RenderEarth from "@/components/RenderEarth";
 
 if (typeof window !== "undefined") {
    gsap.registerPlugin(ScrollTrigger);
@@ -129,25 +130,25 @@ export default function AboutPage() {
                      Built by developers, for developers
                   </div>
                   <h1 className="hero-elem text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
-                     Empowering teams to ship <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">faster</span>.
+                     Empowering teams
+                     <p
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                     >
+                        <span className="italic font-normal">to ship faster</span>
+                     </p>
                   </h1>
-                  <p className="hero-elem text-xl text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+                  <p className="hero-elem text-lg text-neutral-400 leading-relaxed max-w-xl mx-auto">
                      We believe that deploying software shouldn&apos;t be the hardest part of building it. Deploify exists to remove infrastructure friction from the creative process.
                   </p>
                </div>
             </div>
 
             {/* The Story Section */}
-            <div className="relative z-10 max-w-5xl mx-auto px-6 py-24" ref={storyRef}>
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+            <div className="relative z-10 max-w-6xl mx-auto px-6 py-24" ref={storyRef}>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                   <div className="order-2 md:order-1 relative">
-                     <div className="absolute inset-0 bg-linear-to-br from-purple-500/20 to-blue-500/20 blur-3xl rounded-full" />
-                     <div className="relative bg-[#09090b]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-8 aspect-square flex flex-col items-center justify-center text-center floating-globe overflow-hidden">
-                        <div className="absolute top-0 right-0 w-full h-full bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay"></div>
-                        <FaGlobe className="text-9xl text-white/10 mb-6" />
-                        <h3 className="text-2xl font-bold text-white mb-2">Global Edge Network</h3>
-                        <p className="text-zinc-400">Serving requests from 35+ regions worldwide.</p>
-                     </div>
+                     <RenderEarth />
                   </div>
 
                   <div className="order-1 md:order-2">
@@ -155,7 +156,7 @@ export default function AboutPage() {
                      <h3 className="story-text text-3xl md:text-4xl font-bold text-white mb-6 leading-tight">
                         From deployment nightmares to zero-config magic.
                      </h3>
-                     <div className="story-text space-y-4 text-zinc-400 text-lg leading-relaxed">
+                     <div className="story-text space-y-4 text-neutral-400 text-lg leading-relaxed">
                         <p>
                            Deploify started with a simple frustration: configuring CI/CD pipelines, managing Dockerfiles, and provisioning SSL certificates was taking time away from actually writing code.
                         </p>
@@ -163,7 +164,10 @@ export default function AboutPage() {
                            We realized that modern frameworks like Next.js, Go, and Python have established patterns. Why should every developer have to reinvent the wheel for deployment?
                         </p>
                         <p>
-                           Today, Deploify powers thousands of applications, automatically detecting architectures and serving them globally in seconds. We are building the deployment engine we always wished we had.
+                           We also noticed existing platforms like Vercel are entirely frontend-focused and lack native WebSocket support, while providers like Render struggle to properly support complex monorepos.
+                        </p>
+                        <p>
+                           Deploify was built to bridge that gap. From zero-config deployments to integrated multi-tenant databases, we give you everything in one place. All you need is our platform. Full stop. That&apos;s exactly what the dot in the Deploify logo represents.
                         </p>
                      </div>
                   </div>
@@ -173,8 +177,16 @@ export default function AboutPage() {
             {/* Core Values Section */}
             <div className="relative z-10 max-w-7xl mx-auto px-6 py-24" ref={valuesRef}>
                <div className="text-center mb-16">
-                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Our Core Values</h2>
-                  <p className="text-xl text-zinc-400 max-w-2xl mx-auto">The principles that guide our engineering, design, and company culture.</p>
+                  <h2 className="hero-text text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
+                     Our Core
+                     <span
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                     >
+                        <span className="italic font-normal">Values</span>
+                     </span>
+                  </h2>
+                  <p className="text-lg text-neutral-400 max-w-2xl mx-auto">The principles that guide our engineering, design, and company culture.</p>
                </div>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -199,7 +211,7 @@ export default function AboutPage() {
                               <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-linear-to-r group-hover:from-white group-hover:to-zinc-300 transition-colors">
                                  {value.title}
                               </h3>
-                              <p className="text-zinc-400 text-lg leading-relaxed">
+                              <p className="text-neutral-400 text-lg leading-relaxed">
                                  {value.desc}
                               </p>
                            </div>
@@ -212,11 +224,10 @@ export default function AboutPage() {
 
             {/* CTA Section */}
             <div className="relative z-10 max-w-4xl mx-auto px-6 py-24 text-center">
-               <div className="p-px rounded-3xl bg-linear-to-b from-purple-500/30 to-transparent">
+               <div className="p-px rounded-3xl ">
                   <div className="bg-[#09090b]/90 backdrop-blur-xl border border-white/10 rounded-3xl p-12 md:p-20 relative overflow-hidden">
-                     <div className="absolute inset-0 bg-linear-to-r from-purple-500/10 to-blue-500/10" />
                      <h2 className="relative z-10 text-3xl md:text-5xl font-bold text-white mb-6">Join us on our mission</h2>
-                     <p className="relative z-10 text-xl text-zinc-400 mb-10 max-w-2xl mx-auto">
+                     <p className="relative z-10 text-xl text-neutral-400 mb-10 max-w-2xl mx-auto">
                         Whether you want to deploy your next big idea or join our team to help build the future of the web, we&apos;d love to hear from you.
                      </p>
                      <div className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4">

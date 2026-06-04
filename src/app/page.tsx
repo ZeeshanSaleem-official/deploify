@@ -4,7 +4,6 @@ import EarthSection from "@/components/EarthSection";
 import BrandBanner from "@/components/BrandBanner";
 import StackSupportGrid from "@/components/StackSupportGrid";
 import ShipFlow from "@/components/ShipFlow";
-import ArchitectureMap from "@/components/ArchitectureMap";
 import ScrollJourney from "@/components/ScrollJourney";
 import DatabaseProvisioningSection from "@/components/DatabaseProvisioningSection";
 import Footer from "@/components/Footer";
@@ -25,7 +24,6 @@ export default function Home() {
             <ShipFlow />
             <DatabaseProvisioningSection />
             <ScrollJourney />
-            <ArchitectureMap />
             <BrandBanner />
             <Footer />
         </div>

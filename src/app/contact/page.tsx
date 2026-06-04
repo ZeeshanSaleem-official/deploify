@@ -3,17 +3,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { 
-   FaEnvelope, 
-   FaMapMarkerAlt, 
-   FaComments, 
-   FaDiscord, 
-   FaTwitter, 
+import ThemeButton from "@/components/ThemeButton";
+import { IoPersonOutline, IoMailOutline, IoChatbubbleOutline, IoDocumentTextOutline } from "react-icons/io5";
+import {
+   FaEnvelope,
+   FaMapMarkerAlt,
+   FaComments,
+   FaDiscord,
+   FaTwitter,
    FaGithub,
-   FaPaperPlane
+   FaPaperPlane,
+   FaLinkedin
 } from "react-icons/fa";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Link from "next/link";
+import { FaXTwitter } from "react-icons/fa6";
 
 if (typeof window !== "undefined") {
    gsap.registerPlugin(ScrollTrigger);
@@ -56,12 +61,12 @@ export default function ContactPage() {
    const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
       setIsSubmitting(true);
-      
+
       // Simulate API call
       setTimeout(() => {
          setIsSubmitting(false);
          setIsSubmitted(true);
-         
+
          // Reset after 3 seconds
          setTimeout(() => setIsSubmitted(false), 3000);
       }, 1500);
@@ -76,9 +81,9 @@ export default function ContactPage() {
             backgroundAttachment: "fixed"
          }}>
          <Header />
-         
+
          <main className="min-h-screen text-white overflow-hidden selection:bg-purple-500/30 pb-24">
-            
+
             {/* Hero Section */}
             <div className="relative z-10 max-w-7xl mx-auto px-6 pt-32 pb-16" ref={heroRef}>
                <div className="text-center max-w-3xl mx-auto">
@@ -87,9 +92,15 @@ export default function ContactPage() {
                      We&apos;re here to help
                   </div>
                   <h1 className="hero-elem text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
-                     Let&apos;s start a <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">conversation</span>.
+                     Let&apos;s start a
+                     <p
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                     >
+                        <span className="italic font-normal">Conversation</span>
+                     </p>
                   </h1>
-                  <p className="hero-elem text-xl text-zinc-400 leading-relaxed">
+                  <p className="hero-elem text-lg text-neutral-400 leading-relaxed">
                      Whether you have a question about features, pricing, need a demo, or anything else, our team is ready to answer all your questions.
                   </p>
                </div>
@@ -97,114 +108,124 @@ export default function ContactPage() {
 
             {/* Main Content: Info & Form */}
             <div className="relative z-10 max-w-6xl mx-auto px-6 py-12">
-               <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
-                  
+               <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
+
                   {/* Left Column: Contact Info */}
-                  <div ref={infoRef} className="space-y-12">
+                  <div ref={infoRef} className="space-y-12 col-span-1">
+
+                     <h3 className="text-3xl md:text-4xl font-bold text-white mb-6 leading-tight">
+                        Get in touch
+                     </h3>
                      <div>
-                        <h3 className="text-2xl font-bold text-white mb-6">Chat with us</h3>
-                        <p className="text-zinc-400 mb-8 leading-relaxed">
-                           Speak to our friendly team. We&apos;re actively shaping Deploify based on your feedback and feature requests.
-                        </p>
-                        
                         <div className="space-y-6">
                            <div className="flex items-start gap-4">
-                              <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
-                                 <FaEnvelope className="text-purple-400 text-xl" />
+                              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                 <FaEnvelope className="text-white text-xl" />
                               </div>
                               <div>
                                  <h4 className="text-lg font-semibold text-white mb-1">Email Support</h4>
-                                 <p className="text-zinc-400 text-sm mb-1">Our friendly team is here to help.</p>
-                                 <a href="mailto:support@deploify.com" className="text-purple-400 hover:text-purple-300 transition-colors font-medium">support@deploify.com</a>
+                                 <p className="text-neutral-400 text-sm mb-1">Our friendly team is here to help.</p>
+                                 <a href="mailto:support@deploify.com" className="text-neutral-300 hover:text-white transition-colors font-medium">support@deploify.cloud</a>
                               </div>
                            </div>
 
                            <div className="flex items-start gap-4">
-                              <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
-                                 <FaDiscord className="text-blue-400 text-xl" />
+                              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                 <FaComments className="text-white text-xl" />
                               </div>
                               <div>
-                                 <h4 className="text-lg font-semibold text-white mb-1">Join the Community</h4>
-                                 <p className="text-zinc-400 text-sm mb-1">Connect with other developers.</p>
-                                 <a href="#" className="text-blue-400 hover:text-blue-300 transition-colors font-medium">discord.gg/deploify</a>
+                                 <h4 className="text-lg font-semibold text-white mb-1">Enterprise Sales</h4>
+                                 <p className="text-neutral-400 text-sm mb-1">Custom plans for large teams.</p>
+                                 <a href="mailto:sales@deploify.cloud" className="text-neutral-300 hover:text-white transition-colors font-medium">sales@deploify.cloud</a>
                               </div>
                            </div>
 
                            <div className="flex items-start gap-4">
-                              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-                                 <FaMapMarkerAlt className="text-emerald-400 text-xl" />
+                              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                 <FaMapMarkerAlt className="text-white text-xl" />
                               </div>
                               <div>
                                  <h4 className="text-lg font-semibold text-white mb-1">Global HQ</h4>
-                                 <p className="text-zinc-400 text-sm mb-1">Remote-first, born on the internet.</p>
-                                 <span className="text-emerald-400 font-medium">San Francisco, CA</span>
+                                 <p className="text-neutral-400 text-sm mb-1">Remote-first, born on the internet.</p>
+                                 <span className="text-neutral-300 font-medium">Lahore, Pakistan</span>
                               </div>
                            </div>
                         </div>
                      </div>
 
-                     <div className="pt-8 border-t border-white/10">
-                        <h3 className="text-lg font-bold text-white mb-4">Follow us</h3>
-                        <div className="flex items-center gap-4">
-                           <a href="#" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 hover:scale-110 transition-all text-zinc-400 hover:text-white">
-                              <FaTwitter />
-                           </a>
-                           <a href="#" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 hover:scale-110 transition-all text-zinc-400 hover:text-white">
-                              <FaGithub />
-                           </a>
-                           <a href="#" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 hover:scale-110 transition-all text-zinc-400 hover:text-white">
-                              <FaDiscord />
-                           </a>
-                        </div>
+                     <h4 className="text-3xl font-bold text-white mb-6 leading-tight">
+                        Follow us
+                     </h4>
+                     <div className="flex gap-8">
+                        <Link href="https://github.com/ixismail" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                           <FaGithub size={30} />
+                        </Link>
+                        <Link href="https://x.com/Ismail_x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                           <FaXTwitter size={30} />
+                        </Link>
+                        <Link href="https://www.linkedin.com/in/ismail-x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                           <FaLinkedin size={30} />
+                        </Link>
                      </div>
                   </div>
 
                   {/* Right Column: Contact Form */}
-                  <div ref={formRef}>
+                  <div ref={formRef} className="col-span-2 max-w-xl mx-auto">
                      <div className="relative p-px rounded-3xl bg-linear-to-b from-white/10 to-transparent">
-                        <div className="absolute inset-0 bg-linear-to-br opacity-50 transition-opacity duration-500 rounded-3xl blur-xl -z-10 from-purple-500/20 to-blue-500/20" />
-                        <div className="relative bg-[#09090b]/80 backdrop-blur-2xl border border-white/5 rounded-3xl p-8 md:p-10">
-                           
+                        <div className="relative border border-white/5 rounded-3xl p-8 md:p-10">
+
                            <form onSubmit={handleSubmit} className="space-y-6">
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                 <div className="space-y-2">
-                                    <label htmlFor="firstName" className="text-sm font-medium text-zinc-300">First name</label>
-                                    <input 
-                                       type="text" 
-                                       id="firstName" 
+                                 <div className="space-y-1">
+                                    <label htmlFor="firstName" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                       <IoPersonOutline size={16} aria-hidden="true" />
+                                       <span>First name <span className="text-red-500" aria-hidden="true">*</span></span>
+                                    </label>
+                                    <input
+                                       type="text"
+                                       id="firstName"
                                        required
-                                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all"
+                                       className="input-primary"
                                        placeholder="John"
                                     />
                                  </div>
-                                 <div className="space-y-2">
-                                    <label htmlFor="lastName" className="text-sm font-medium text-zinc-300">Last name</label>
-                                    <input 
-                                       type="text" 
-                                       id="lastName" 
+                                 <div className="space-y-1">
+                                    <label htmlFor="lastName" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                       <IoPersonOutline size={16} aria-hidden="true" />
+                                       <span>Last name <span className="text-red-500" aria-hidden="true">*</span></span>
+                                    </label>
+                                    <input
+                                       type="text"
+                                       id="lastName"
                                        required
-                                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all"
+                                       className="input-primary"
                                        placeholder="Doe"
                                     />
                                  </div>
                               </div>
 
-                              <div className="space-y-2">
-                                 <label htmlFor="email" className="text-sm font-medium text-zinc-300">Work email</label>
-                                 <input 
-                                    type="email" 
-                                    id="email" 
+                              <div className="space-y-1">
+                                 <label htmlFor="email" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                    <IoMailOutline size={16} aria-hidden="true" />
+                                    <span>Work email <span className="text-red-500" aria-hidden="true">*</span></span>
+                                 </label>
+                                 <input
+                                    type="email"
+                                    id="email"
                                     required
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all"
+                                    className="input-primary"
                                     placeholder="john@company.com"
                                  />
                               </div>
 
-                              <div className="space-y-2">
-                                 <label htmlFor="subject" className="text-sm font-medium text-zinc-300">Subject</label>
-                                 <select 
-                                    id="subject" 
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all appearance-none cursor-pointer"
+                              <div className="space-y-1">
+                                 <label htmlFor="subject" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                    <IoChatbubbleOutline size={16} aria-hidden="true" />
+                                    <span>Subject <span className="text-red-500" aria-hidden="true">*</span></span>
+                                 </label>
+                                 <select
+                                    id="subject"
+                                    className="input-primary appearance-none cursor-pointer"
                                  >
                                     <option value="general" className="bg-[#121214]">General Inquiry</option>
                                     <option value="support" className="bg-[#121214]">Technical Support</option>
@@ -213,43 +234,30 @@ export default function ContactPage() {
                                  </select>
                               </div>
 
-                              <div className="space-y-2">
-                                 <label htmlFor="message" className="text-sm font-medium text-zinc-300">Message</label>
-                                 <textarea 
-                                    id="message" 
+                              <div className="space-y-1">
+                                 <label htmlFor="message" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                    <IoDocumentTextOutline size={16} aria-hidden="true" />
+                                    <span>Message <span className="text-red-500" aria-hidden="true">*</span></span>
+                                 </label>
+                                 <textarea
+                                    id="message"
                                     required
                                     rows={5}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all resize-none"
+                                    className="input-primary resize-none"
                                     placeholder="How can we help you?"
                                  ></textarea>
                               </div>
 
-                              <button 
-                                 type="submit" 
-                                 disabled={isSubmitting || isSubmitted}
-                                 className="w-full relative group overflow-hidden rounded-xl p-px"
-                              >
-                                 <div className="absolute inset-0 bg-linear-to-r from-purple-500 to-blue-500 opacity-80 group-hover:opacity-100 transition-opacity" />
-                                 <div className="relative flex items-center justify-center gap-2 bg-[#09090b]/40 backdrop-blur-sm px-8 py-4 rounded-[11px] transition-all group-hover:bg-transparent text-white font-semibold">
-                                    {isSubmitting ? (
-                                       <span className="flex items-center gap-2">
-                                          <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                          </svg>
-                                          Sending...
-                                       </span>
-                                    ) : isSubmitted ? (
-                                       <span className="flex items-center gap-2 text-white">
-                                          Message Sent!
-                                       </span>
-                                    ) : (
-                                       <span className="flex items-center gap-2">
-                                          Send Message <FaPaperPlane className="text-sm" />
-                                       </span>
-                                    )}
-                                 </div>
-                              </button>
+                              <div className="pt-2">
+                                 <ThemeButton
+                                    type="submit"
+                                    label={isSubmitted ? "Message Sent!" : "Send Message"}
+                                    icon={!isSubmitted ? <FaPaperPlane size={16} /> : undefined}
+                                    loading={isSubmitting}
+                                    disabled={isSubmitting || isSubmitted}
+                                    ariaLabel="Submit contact form"
+                                 />
+                              </div>
                            </form>
 
                         </div>

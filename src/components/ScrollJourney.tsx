@@ -30,40 +30,30 @@ export default function ScrollJourney() {
   // Determine current zone (0, 1, or 2)
   const zone = scrollYProgress < 0.33 ? 0 : scrollYProgress < 0.66 ? 1 : 2;
 
-
-
   return (
     <section ref={containerRef} className="relative h-[300vh] w-full z-20 border-y border-white/5">
       <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden">
 
-
-
-        {/* Grid pattern overlay */}
-        <div className="absolute inset-0 bg-[url('https://transparent-textures.com/patterns/cubes.png')] opacity-10 pointer-events-none mix-blend-overlay" />
-
         {/* Central Logo (3-plates Isometric) */}
-        <div className="relative z-20 flex items-center justify-center mb-24">
-          <div className="relative w-32 h-32 transform rotate-45 scale-125 md:scale-150 transition-transform duration-700">
-
+        <div className="relative z-20 flex items-center justify-center">
+          <div
+            className="relative w-20 h-20 sm:w-28 sm:h-28 transition-transform duration-700"
+            style={{ transform: "scaleY(0.55) rotate(45deg)" }}
+          >
             {/* Bottom Plate */}
-            <div className={`absolute inset-0 border border-white/10 rounded-3xl transition-all duration-1000 ease-out backdrop-blur-sm
-              ${zone >= 0 ? 'bg-blue-900/20 translate-y-12 translate-x-12 shadow-[0_0_30px_rgba(59,130,246,0.1)]' : 'opacity-0'}
+            <div className={`absolute inset-0 bg-neutral-600 transition-all duration-700 ease-out
+              ${zone >= 0 ? 'translate-y-12 translate-x-12 opacity-100 shadow-2xl' : 'translate-y-16 translate-x-16 opacity-0'}
             `} />
 
             {/* Middle Plate */}
-            <div className={`absolute inset-0 border border-white/20 rounded-3xl transition-all duration-1000 ease-out backdrop-blur-md
-              ${zone >= 1 ? 'bg-cyan-900/40 border-cyan-500/50 translate-y-6 translate-x-6 shadow-[0_0_40px_rgba(6,182,212,0.2)]' : 'bg-gray-900/40 translate-y-6 translate-x-6'}
+            <div className={`absolute inset-0 bg-neutral-400 transition-all duration-700 ease-out
+              ${zone >= 1 ? 'translate-y-6 translate-x-6 opacity-100 shadow-[0_0_20px_rgba(0,0,0,0.5)]' : 'translate-y-12 translate-x-12 opacity-0'}
             `} />
 
             {/* Top Plate */}
-            <div className={`absolute inset-0 border-2 rounded-3xl flex items-center justify-center backdrop-blur-xl transition-all duration-1000 ease-out
-              ${zone >= 2 ? 'border-purple-400 bg-purple-600/30 shadow-[0_0_60px_rgba(168,85,247,0.5)]' : 'border-gray-500/50 bg-gray-800/60'}
-            `}>
-              <div className="transform -rotate-45 font-black text-3xl tracking-tighter text-white drop-shadow-md">
-                DP
-              </div>
-            </div>
-
+            <div className={`absolute inset-0 bg-white transition-all duration-700 ease-out shadow-[0_0_20px_rgba(0,0,0,0.2)]
+              ${zone >= 2 ? 'translate-y-0 translate-x-0 opacity-100' : 'translate-y-6 translate-x-6 opacity-0'}
+            `} />
           </div>
         </div>
 
@@ -78,7 +68,7 @@ export default function ScrollJourney() {
               <FaGithub size={28} className="text-blue-400" />
             </div>
             <h3 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">1. Connect Repository</h3>
-            <p className="text-gray-400 text-lg md:text-xl max-w-2xl leading-relaxed">
+            <p className="text-neutral-400 text-lg md:text-xl max-w-2xl leading-relaxed">
               Link your GitHub. We instantly detect your tech stack and prepare the deployment pipeline with zero manual configuration.
             </p>
           </div>
@@ -91,7 +81,7 @@ export default function ScrollJourney() {
               <SiGo size={28} className="text-cyan-400" />
             </div>
             <h3 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">2. Engine Intercept</h3>
-            <p className="text-gray-400 text-lg md:text-xl max-w-2xl leading-relaxed">
+            <p className="text-neutral-400 text-lg md:text-xl max-w-2xl leading-relaxed">
               Our high-performance Go backend intercepts the hook, builds the image, and containerizes your application within isolated volumes.
             </p>
           </div>
@@ -104,7 +94,7 @@ export default function ScrollJourney() {
               <FaLock size={28} className="text-purple-400" />
             </div>
             <h3 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">3. Global Routing & SSL</h3>
-            <p className="text-gray-400 text-lg md:text-xl max-w-2xl leading-relaxed">
+            <p className="text-neutral-400 text-lg md:text-xl max-w-2xl leading-relaxed">
               The proxy layer dynamically provisions SSL certificates and seamlessly routes global traffic to your new live, secure URL.
             </p>
           </div>
@@ -112,7 +102,7 @@ export default function ScrollJourney() {
         </div>
 
         {/* Scroll Indicator */}
-        <div className={`absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center transition-opacity duration-500 ${zone === 2 ? 'opacity-0' : 'opacity-50 animate-bounce'}`}>
+        <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 flex flex-col items-center transition-opacity duration-500 ${zone === 2 ? 'opacity-0' : 'opacity-50 animate-bounce'}`}>
           <span className="text-xs text-gray-500 uppercase tracking-widest mb-3 font-semibold">Keep Scrolling</span>
           <div className="w-px h-12 bg-linear-to-b from-gray-400 to-transparent" />
         </div>

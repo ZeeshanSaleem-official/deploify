@@ -226,13 +226,9 @@ export default function DocsPage() {
          >
             <div className="p-6">
                {/* Logo - Desktop Only */}
-               <div className="hidden md:flex items-center gap-3 text-white font-bold text-2xl mb-10">
-                  <div className="w-10 h-10 rounded-xl bg-linear-to-br from-purple-500 to-blue-600 p-px">
-                     <div className="w-full h-full bg-[#09090b] rounded-[11px] flex items-center justify-center">
-                        <FaBook className="text-lg text-transparent bg-clip-text bg-linear-to-br from-purple-400 to-blue-400" />
-                     </div>
-                  </div>
-                  Deploify Docs
+               <div className="hidden md:flex text-lg gap-2 text-white font-bold mb-5">
+                  <img src="/logo.svg" alt="Deploify Logo" className="w-44" />
+                  Docs
                </div>
 
                {/* Search Bar */}

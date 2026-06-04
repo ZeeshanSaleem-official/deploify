@@ -50,10 +50,13 @@ export default function DatabaseProvisioningSection() {
 
             <div className="z-10 container mx-auto px-6 lg:px-20">
                 <div className="db-header text-center max-w-3xl mx-auto mb-16 opacity-0">
-                    <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 tracking-tight">
-                        Instant <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-400 to-emerald-400">Database</span> Provisioning
+                    <h2
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                    >
+                        Instant <br /> <span className="italic font-normal">Database Provisioning</span>
                     </h2>
-                    <p className="text-lg text-white/60">
+                    <p className="mx-auto max-w-xl text-base leading-relaxed text-neutral-400">
                         Stop wrestling with database infrastructure. Spin up fully isolated, secure, and production-ready databases in a single click. We handle the networking, encryption, and deployment.
                     </p>
                 </div>
@@ -77,7 +80,7 @@ export default function DatabaseProvisioningSection() {
 
                     <div className="w-full h-px bg-linear-to-r from-transparent via-white/20 to-transparent mt-4 mb-2 relative z-10"></div>
 
-                    <p className="text-white/50 text-center relative z-10 text-sm md:text-base max-w-xl">
+                    <p className="text-neutral-400 text-center relative z-10 text-sm md:text-base max-w-xl">
                         Provision isolated instances instantly with secure AES-GCM encrypted credentials and private networking.
                     </p>
                 </div>

@@ -30,7 +30,13 @@ const features = [
    {
       title: "Seamless Git Integration",
       description: "Connect your GitHub, GitLab, or Bitbucket accounts to deploy instantly on every push. We handle the webhooks automatically.",
-      icon: <div className="flex gap-2"><FaGithub /><FaGitlab /><FaBitbucket /></div>,
+      icon: (
+         <div className="flex -space-x-1.5">
+            <div className="w-5 h-5 rounded-full bg-[#1e1e20] flex items-center justify-center border border-[#121214] z-30 shadow-md text-[10px]"><FaGithub /></div>
+            <div className="w-5 h-5 rounded-full bg-[#1e1e20] flex items-center justify-center border border-[#121214] z-20 shadow-md text-[10px]"><FaGitlab className="text-orange-500" /></div>
+            <div className="w-5 h-5 rounded-full bg-[#1e1e20] flex items-center justify-center border border-[#121214] z-10 shadow-md text-[10px]"><FaBitbucket className="text-blue-500" /></div>
+         </div>
+      ),
       color: "from-blue-500 to-cyan-400"
    },
    {
@@ -42,7 +48,14 @@ const features = [
    {
       title: "Zero-Config Deployments",
       description: "We automatically detect your framework. Whether it's Next.js, Vite, Go, Python, or Node.js, we configure the build steps for you.",
-      icon: <div className="flex gap-2 text-xl"><SiNextdotjs /><SiVite /><SiGo /><SiPython /></div>,
+      icon: (
+         <div className="grid grid-cols-2 gap-1 opacity-90 p-0.5">
+            <SiNextdotjs className="text-xs" />
+            <SiVite className="text-xs text-purple-400" />
+            <SiGo className="text-xs text-cyan-400" />
+            <SiPython className="text-xs text-yellow-400" />
+         </div>
+      ),
       color: "from-emerald-400 to-teal-500"
    },
    {
@@ -132,22 +145,27 @@ export default function FeaturesPage() {
                      Everything you need to ship faster
                   </div>
                   <h1 className="hero-text text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
-                     Deploy with <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-500">Confidence</span>
+                     Deploy with
+                     <p
+                        style={{ fontFamily: "var(--font-serif), serif" }}
+                        className="text-[clamp(3rem,8vw,5.5rem)] leading-[0.95] tracking-[-0.02em] text-white font-black mx-auto mb-6"
+                     >
+                        <span className="italic font-normal">Confidence</span>
+                     </p>
                   </h1>
-                  <p className="hero-text text-lg md:text-xl text-zinc-400 leading-relaxed">
+                  <p className="hero-text text-lg md:text-xl text-neutral-400 leading-relaxed">
                      Deploify turns your Git repository into a live URL in seconds. Built for scale, optimized for developer experience, and packed with production-ready features.
                   </p>
                </div>
 
                {/* Floating Server Showcase */}
                <div className="hero-text relative w-full max-w-4xl mx-auto mb-32 p-1 rounded-2xl bg-linear-to-br from-white/10 to-transparent">
-                  <div className="absolute inset-0 bg-linear-to-r from-purple-500/10 to-blue-500/10 blur-xl" />
                   <div className="relative bg-[#09090b]/80 backdrop-blur-xl border border-white/10 rounded-xl p-8 overflow-hidden">
                      <div className="absolute top-0 right-0 p-4 opacity-10 floating-server">
                         <FaServer className="text-9xl text-white" />
                      </div>
                      <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">
-                        <FaShieldAlt className="text-emerald-400" /> Enterprise-Grade Infrastructure
+                        <FaShieldAlt /> Enterprise-Grade Infrastructure
                      </h3>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
                         <div className="bg-white/5 border border-white/10 rounded-lg p-5">
@@ -167,7 +185,7 @@ export default function FeaturesPage() {
                         <div className="bg-white/5 border border-white/10 rounded-lg p-5">
                            <div className="text-zinc-400 text-sm mb-1">Environment Vars</div>
                            <div className="text-white font-semibold flex items-center gap-2">
-                              <FaLock className="text-yellow-500 text-sm" /> 12 Encrypted Secrets
+                              <FaLock className="text-yellow-500 text-sm" /> AES-GCM Encrypted Secrets
                            </div>
                         </div>
                      </div>
@@ -185,9 +203,6 @@ export default function FeaturesPage() {
                         <div className="absolute inset-0 bg-linear-to-br opacity-0 group-hover:opacity-10 transition-opacity duration-500 rounded-2xl blur-md -z-10" />
                         <div className="relative h-full bg-[#121214] rounded-2xl p-8 border border-white/5 overflow-hidden">
 
-                           {/* Glow effect on hover */}
-                           <div className={`absolute top-0 right-0 w-32 h-32 bg-linear-to-bl ${feature.color} opacity-0 group-hover:opacity-10 blur-3xl transition-opacity duration-500`} />
-
                            <div className={`w-12 h-12 rounded-lg bg-linear-to-br ${feature.color} p-px mb-6 flex items-center justify-center transform group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
                               <div className="w-full h-full bg-[#121214] rounded-[7px] flex items-center justify-center text-white">
                                  {feature.icon}
@@ -197,7 +212,7 @@ export default function FeaturesPage() {
                            <h3 className="text-xl font-bold text-white mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-linear-to-r group-hover:from-white group-hover:to-zinc-400 transition-colors">
                               {feature.title}
                            </h3>
-                           <p className="text-zinc-400 leading-relaxed">
+                           <p className="text-neutral-400 leading-relaxed">
                               {feature.description}
                            </p>
                         </div>
@@ -210,7 +225,7 @@ export default function FeaturesPage() {
                {/* Call to action */}
                <div className="mt-15 text-center hero-text">
                   <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to deploy?</h2>
-                  <p className="text-zinc-400 mb-8 max-w-2xl mx-auto">
+                  <p className="text-neutral-400 mb-8 max-w-2xl mx-auto">
                      Join developers building the future. Connect your repository and watch your code go live in minutes.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

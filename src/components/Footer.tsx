@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
-import { FaGithub, FaTwitter, FaDiscord } from 'react-icons/fa';
+import { FaGithub, FaXTwitter, FaLinkedin } from 'react-icons/fa6';
 
 export default function Footer() {
   return (
@@ -16,56 +16,56 @@ export default function Footer() {
             <Image
               src="/logo.svg"
               alt="Logo"
-              width={150}
+              width={170}
               height={100}
             />
 
-            <p className="text-gray-400 text-sm leading-relaxed mt-4 mb-8 max-w-sm">
+            <p className="text-neutral-400 text-sm leading-relaxed mt-4 mb-8 max-w-sm">
               The ultimate multi-tenant deployment engine. Ship faster with zero configuration, absolute isolation, and global scale straight from your Git repository.
             </p>
             <div className="flex gap-5">
-              <Link href="#" className="text-gray-500 hover:text-white transition-all hover:scale-110">
+              <Link href="https://github.com/ixismail" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
                 <FaGithub size={22} />
               </Link>
-              <Link href="#" className="text-gray-500 hover:text-[#1DA1F2] transition-all hover:scale-110">
-                <FaTwitter size={22} />
+              <Link href="https://x.com/Ismail_x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                <FaXTwitter size={22} />
               </Link>
-              <Link href="#" className="text-gray-500 hover:text-[#5865F2] transition-all hover:scale-110">
-                <FaDiscord size={22} />
+              <Link href="https://www.linkedin.com/in/ismail-x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                <FaLinkedin size={22} />
               </Link>
             </div>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-6">Product</h4>
-            <ul className="space-y-4 text-sm text-gray-400">
-              <li><Link href="/features" className="hover:text-blue-400 transition-colors">Features</Link></li>
-              <li><Link href="/pricing" className="hover:text-blue-400 transition-colors">Pricing</Link></li>
+            <ul className="space-y-4 text-sm text-neutral-400">
+              <li><Link href="/features" className="hover:text-white transition-colors">Features</Link></li>
+              <li><Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-6">Resources</h4>
-            <ul className="space-y-4 text-sm text-gray-400">
-              <li><Link href="/docs" className="hover:text-blue-400 transition-colors">Documentation</Link></li>
-              <li><Link href="/blogs" className="hover:text-blue-400 transition-colors">Blog</Link></li>
-              <li><Link href="/ai" className="hover:text-blue-400 transition-colors">AI</Link></li>
+            <ul className="space-y-4 text-sm text-neutral-400">
+              <li><Link href="/docs" className="hover:text-white transition-colors">Documentation</Link></li>
+              <li><Link href="/blogs" className="hover:text-white transition-colors">Blog</Link></li>
+              <li><Link href="/ai" className="hover:text-white transition-colors">AI</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-6">Company</h4>
-            <ul className="space-y-4 text-sm text-gray-400">
-              <li><Link href="/about" className="hover:text-blue-400 transition-colors">About Us</Link></li>
-              <li><Link href="/contact" className="hover:text-blue-400 transition-colors">Contact Us</Link></li>
-              <li><Link href="/privacy" className="hover:text-blue-400 transition-colors">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="hover:text-blue-400 transition-colors">Terms of Service</Link></li>
+            <ul className="space-y-4 text-sm text-neutral-400">
+              <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
+              <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
             </ul>
           </div>
         </div>
 
-        <p className="text-gray-400 text-sm text-center border-t border-white/10 pt-6">
-          &copy; {new Date().getFullYear()} <Link href="/" className="text-white font-bold hover:underline">Deploify</Link>. All rights reserved.
+        <p className="text-neutral-400 text-sm text-center border-t border-white/10 pt-6">
+          &copy; {new Date().getFullYear()} <Link href="https://deploify.cloud" target="_blank" className="text-white font-bold hover:underline">Deploify</Link>. All rights reserved.
         </p>
 
       </div>
