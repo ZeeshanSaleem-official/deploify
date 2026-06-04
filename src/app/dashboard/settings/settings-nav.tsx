@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memo, type ComponentType } from "react";
-import { FiSettings, FiUser, FiActivity, FiCreditCard, FiBox, FiFileText, FiBell, FiLink } from "react-icons/fi";
+import { FiSettings, FiUser, FiActivity, FiCreditCard, FiBox, FiFileText, FiBell, FiLink, FiClock } from "react-icons/fi";
 
 interface NavItem {
     name: string;
@@ -12,8 +12,8 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-    { name: "General", href: "/dashboard/settings/general", icon: FiSettings },
     { name: "Account", href: "/dashboard/settings/account", icon: FiUser },
+    { name: "Sessions", href: "/dashboard/settings/sessions", icon: FiClock },
     { name: "OAuth Accounts", href: "/dashboard/settings/oauth-accounts", icon: FiLink },
     { name: "Activity", href: "/dashboard/settings/activity", icon: FiActivity },
     { name: "Billing", href: "/dashboard/settings/billing", icon: FiCreditCard },
