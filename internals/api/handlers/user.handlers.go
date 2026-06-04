@@ -251,3 +251,57 @@ func (h *UserHandler) HandleCreateFeedback(w http.ResponseWriter, r *http.Reques
 
 	res.JSON(w, "Feedback submitted successfully.", http.StatusCreated, nil)
 }
+
+func (h *UserHandler) HandleGetUserSessions(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	sessions, err := h.service.GetUserSessions(r.Context(), claims.UserID, claims.RefreshToken)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Sessions retrieved successfully.", http.StatusOK, sessions)
+}
+
+func (h *UserHandler) HandleDeleteUserSession(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	sessionId := chi.URLParam(r, "id")
+	if sessionId == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Session ID is required."))
+		return
+	}
+
+	err := h.service.DeleteUserSession(r.Context(), claims.UserID, sessionId)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Session deleted successfully.", http.StatusOK, nil)
+}
+
+func (h *UserHandler) HandleDeleteAllOtherUserSessions(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	err := h.service.DeleteAllOtherUserSessions(r.Context(), claims.UserID, claims.RefreshToken)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Other sessions deleted successfully.", http.StatusOK, nil)
+}

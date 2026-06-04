@@ -23,6 +23,10 @@ func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 		r.Delete("/me", h.HandleDeleteUser)
 		r.Delete("/me/oauth/{provider}", h.HandleDeleteUserOAuthConnection)
 		r.Post("/me/feedback", h.HandleCreateFeedback)
+
+		r.Get("/me/sessions", h.HandleGetUserSessions)
+		r.Delete("/me/sessions/{id}", h.HandleDeleteUserSession)
+		r.Delete("/me/sessions", h.HandleDeleteAllOtherUserSessions)
 	})
 
 	return r

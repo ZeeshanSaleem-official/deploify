@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
+	"github.com/ixismail/backend-deploify/internals/api/utils"
 	"github.com/ixismail/backend-deploify/internals/api/utils/apperr"
 	"github.com/ixismail/backend-deploify/internals/api/utils/bcrypt"
 	"github.com/ixismail/backend-deploify/internals/api/utils/cloudinary"
@@ -236,6 +237,86 @@ func (s *UserService) CreateFeedback(ctx context.Context, userId string, req dto
 	})
 	if err != nil {
 		return apperr.NewInternal(err, "Failed to submit feedback.")
+	}
+
+	return nil
+}
+
+// GetUserSessions gets all sessions for a user.
+func (s *UserService) GetUserSessions(ctx context.Context, userId string, currentRefreshToken string) ([]dtos.SessionResponse, error) {
+	var pgId pgtype.UUID
+	if err := pgId.Scan(userId); err != nil {
+		return nil, apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	sessions, err := s.repo.GetUserSessions(ctx, pgId)
+	if err != nil {
+		return nil, apperr.NewInternal(err, "Failed to retrieve sessions.")
+	}
+
+	var res []dtos.SessionResponse
+	currentHash := utils.HashToken(currentRefreshToken)
+	for _, session := range sessions {
+		
+		clientIp := ""
+		if session.ClientIp != nil {
+			clientIp = session.ClientIp.String()
+		}
+
+		res = append(res, dtos.SessionResponse{
+			ID:        session.ID.String(),
+			UserAgent: session.UserAgent.String,
+			ClientIp:  clientIp,
+			ExpiresAt: session.ExpiresAt.Time,
+			CreatedAt: session.CreatedAt.Time,
+			IsCurrent: session.RefreshToken == currentHash,
+		})
+	}
+
+	return res, nil
+}
+
+// DeleteUserSession deletes a specific session.
+func (s *UserService) DeleteUserSession(ctx context.Context, userId string, sessionId string) error {
+	var pgUserId pgtype.UUID
+	if err := pgUserId.Scan(userId); err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+	var pgSessionId pgtype.UUID
+	if err := pgSessionId.Scan(sessionId); err != nil {
+		return apperr.NewBadRequest("Invalid session ID format.")
+	}
+
+	err := s.repo.DeleteUserSessionById(ctx, repository.DeleteUserSessionByIdParams{
+		ID:     pgSessionId,
+		UserId: pgUserId,
+	})
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to delete session.")
+	}
+
+	return nil
+}
+
+// DeleteAllOtherUserSessions deletes all other sessions.
+func (s *UserService) DeleteAllOtherUserSessions(ctx context.Context, userId string, currentRefreshToken string) error {
+	var pgUserId pgtype.UUID
+	if err := pgUserId.Scan(userId); err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	currentHash := utils.HashToken(currentRefreshToken)
+	currentSession, err := s.repo.GetSessionByToken(ctx, currentHash)
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to identify current session.")
+	}
+
+	err = s.repo.DeleteAllOtherUserSessions(ctx, repository.DeleteAllOtherUserSessionsParams{
+		UserId: pgUserId,
+		ID:     currentSession.SessionId,
+	})
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to delete other sessions.")
 	}
 
 	return nil
