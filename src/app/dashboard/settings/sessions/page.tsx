@@ -27,7 +27,7 @@ export default function SessionsPage() {
             if (data?.data) {
                 setSessions(data.data);
             }
-        } catch (error: unknown) {
+        } catch {
             toast.error("Failed to fetch sessions.");
         } finally {
             setIsLoading(false);

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { FaHeart, FaBolt, FaShieldAlt, FaUsers, FaGlobe, FaCode } from "react-icons/fa";
+import { FaHeart, FaBolt, FaShieldAlt, FaUsers, FaCode } from "react-icons/fa";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";

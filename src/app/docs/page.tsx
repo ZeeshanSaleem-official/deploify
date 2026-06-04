@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import {
    FaBook,
@@ -227,7 +228,7 @@ export default function DocsPage() {
             <div className="p-6">
                {/* Logo - Desktop Only */}
                <div className="hidden md:flex text-lg gap-2 text-white font-bold mb-5">
-                  <img src="/logo.svg" alt="Deploify Logo" className="w-44" />
+                  <Image src="/logo.svg" alt="Deploify Logo" width={176} height={40} className="w-44 h-auto" />
                   Docs
                </div>
 

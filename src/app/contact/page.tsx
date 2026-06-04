@@ -9,8 +9,6 @@ import {
    FaEnvelope,
    FaMapMarkerAlt,
    FaComments,
-   FaDiscord,
-   FaTwitter,
    FaGithub,
    FaPaperPlane,
    FaLinkedin

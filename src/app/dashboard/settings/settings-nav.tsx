@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memo, type ComponentType } from "react";
-import { FiSettings, FiUser, FiActivity, FiCreditCard, FiBox, FiFileText, FiBell, FiLink, FiClock } from "react-icons/fi";
+import { FiUser, FiActivity, FiCreditCard, FiFileText, FiBell, FiLink, FiClock } from "react-icons/fi";
 
 interface NavItem {
     name: string;

@@ -63,8 +63,8 @@ export default function FeedBack() {
             setSelectedTopic("");
             setSelectedEmoji("");
             closeFeedback();
-        } catch (error: any) {
-            toast.error(error.message || "Something went wrong.");
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : "Something went wrong.");
         } finally {
             setIsSubmitting(false);
         }
