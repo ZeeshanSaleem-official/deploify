@@ -11,8 +11,8 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
           <div className="col-span-1 md:col-span-2 lg:col-span-2">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-purple-600 flex items-center justify-center font-black text-white shadow-lg shadow-blue-500/20">DP</div>
-              <span className="text-2xl font-bold text-white tracking-tight">Deploify</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="Deploify Logo" className="h-10 w-auto" />
             </div>
             <p className="text-gray-400 text-sm leading-relaxed mb-8 max-w-sm">
               The ultimate multi-tenant deployment engine. Ship faster with zero configuration, absolute isolation, and global scale straight from your Git repository.
