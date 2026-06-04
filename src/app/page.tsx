@@ -6,6 +6,7 @@ import StackSupportGrid from "@/components/StackSupportGrid";
 import ShipFlow from "@/components/ShipFlow";
 import ArchitectureMap from "@/components/ArchitectureMap";
 import ScrollJourney from "@/components/ScrollJourney";
+import DatabaseProvisioningSection from "@/components/DatabaseProvisioningSection";
 import Footer from "@/components/Footer";
 
 export default function Home() {
@@ -22,6 +23,7 @@ export default function Home() {
             <EarthSection />
             <StackSupportGrid />
             <ShipFlow />
+            <DatabaseProvisioningSection />
             <ScrollJourney />
             <ArchitectureMap />
             <BrandBanner />

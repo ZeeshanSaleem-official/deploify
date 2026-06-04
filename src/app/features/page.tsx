@@ -19,6 +19,7 @@ import { SiNextdotjs, SiVite, SiGo, SiPython } from "react-icons/si";
 import Header from "@/components/Header";
 import Link from "next/link";
 import Footer from "@/components/Footer";
+import DatabaseProvisioningSection from "@/components/DatabaseProvisioningSection";
 
 // Register ScrollTrigger
 if (typeof window !== "undefined") {
@@ -204,8 +205,10 @@ export default function FeaturesPage() {
                   ))}
                </div>
 
+               <DatabaseProvisioningSection />
+
                {/* Call to action */}
-               <div className="mt-32 text-center hero-text">
+               <div className="mt-15 text-center hero-text">
                   <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to deploy?</h2>
                   <p className="text-zinc-400 mb-8 max-w-2xl mx-auto">
                      Join developers building the future. Connect your repository and watch your code go live in minutes.

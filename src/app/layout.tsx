@@ -3,6 +3,7 @@ import { Outfit, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import ConfirmAction from "@/components/ConfirmAction";
+import FeedBack from "@/components/FeedBack";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -41,6 +42,7 @@ export default function RootLayout({
 
         <Toaster position="top-right" richColors />
         <ConfirmAction />
+        <FeedBack />
 
         {children}
 
