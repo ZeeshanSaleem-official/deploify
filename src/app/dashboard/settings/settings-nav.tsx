@@ -17,7 +17,6 @@ const NAV_ITEMS: readonly NavItem[] = [
     { name: "OAuth Accounts", href: "/dashboard/settings/oauth-accounts", icon: FiLink },
     { name: "Activity", href: "/dashboard/settings/activity", icon: FiActivity },
     { name: "Billing", href: "/dashboard/settings/billing", icon: FiCreditCard },
-    { name: "Build & Deploy", href: "/dashboard/settings/build-and-deployments", icon: FiBox },
     { name: "Invoices", href: "/dashboard/settings/invoices", icon: FiFileText },
     { name: "Notifications", href: "/dashboard/settings/notifications", icon: FiBell },
 ] as const;
