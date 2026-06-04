@@ -19,6 +19,7 @@ SELECT
             'email', u.email,
             'fullName', u."fullName",
             'avatarUrl', u."avatarUrl",
+            'hasPassword', u."passwordHash" IS NOT NULL,
             'createdAt', u."createdAt"
         ),
         'connections', COALESCE(
