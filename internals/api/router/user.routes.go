@@ -22,6 +22,7 @@ func UserRoutes(h *handlers.UserHandler, envs *env.Config) *chi.Mux {
 		r.Patch("/me/avatar", h.HandleUpdateUserAvatar)
 		r.Delete("/me", h.HandleDeleteUser)
 		r.Delete("/me/oauth/{provider}", h.HandleDeleteUserOAuthConnection)
+		r.Post("/me/feedback", h.HandleCreateFeedback)
 	})
 
 	return r

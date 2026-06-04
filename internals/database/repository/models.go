@@ -179,6 +179,15 @@ type DeploymentLog struct {
 	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }
 
+type Feedback struct {
+	ID           pgtype.UUID        `json:"id"`
+	UserId       pgtype.UUID        `json:"userId"`
+	Topic        string             `json:"topic"`
+	FeedbackText string             `json:"feedbackText"`
+	Emoji        string             `json:"emoji"`
+	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
+}
+
 type Project struct {
 	ID          pgtype.UUID        `json:"id"`
 	UserId      pgtype.UUID        `json:"userId"`

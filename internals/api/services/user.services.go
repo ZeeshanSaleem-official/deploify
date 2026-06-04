@@ -220,3 +220,23 @@ func (s *UserService) DeleteUserOAuthConnection(ctx context.Context, id string, 
 	}
 	return nil
 }
+
+// CreateFeedback creates a new feedback entry for the user.
+func (s *UserService) CreateFeedback(ctx context.Context, userId string, req dtos.CreateFeedbackRequest) error {
+	var pgId pgtype.UUID
+	if err := pgId.Scan(userId); err != nil {
+		return apperr.NewBadRequest("Invalid user ID format.")
+	}
+
+	_, err := s.repo.CreateFeedback(ctx, repository.CreateFeedbackParams{
+		UserId:       pgId,
+		Topic:        req.Topic,
+		FeedbackText: req.FeedbackText,
+		Emoji:        req.Emoji,
+	})
+	if err != nil {
+		return apperr.NewInternal(err, "Failed to submit feedback.")
+	}
+
+	return nil
+}

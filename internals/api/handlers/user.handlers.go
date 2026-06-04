@@ -225,3 +225,29 @@ func (h *UserHandler) HandleDeleteUserOAuthConnection(w http.ResponseWriter, r *
 
 	res.JSON(w, "OAuth connection deleted successfully.", http.StatusOK, nil)
 }
+
+func (h *UserHandler) HandleCreateFeedback(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+	if !ok || claims == nil {
+		res.HandleAPIError(w, apperr.NewUnauthorized("Unauthorized"))
+		return
+	}
+
+	var reqDto dtos.CreateFeedbackRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	err := h.service.CreateFeedback(r.Context(), claims.UserID, reqDto)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Feedback submitted successfully.", http.StatusCreated, nil)
+}
