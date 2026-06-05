@@ -14,7 +14,7 @@ export async function sendContactEmail(formData: IContact) {
     // 1. Rate Limiting via Cookies
     const cookieStore = await cookies();
     const rateLimitCookie = cookieStore.get("contact_count");
-    let currentCount = rateLimitCookie ? parseInt(rateLimitCookie.value, 10) : 0;
+    const currentCount = rateLimitCookie ? parseInt(rateLimitCookie.value, 10) : 0;
 
     if (currentCount >= MAX_EMAILS_PER_DAY) {
         return {

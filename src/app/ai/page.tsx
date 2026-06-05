@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, type FormEvent, type KeyboardEvent } from "react";
+import { useState, useRef, useEffect, useCallback, Suspense, type FormEvent, type KeyboardEvent } from "react";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { FiSend, FiArrowLeft, FiTrash2, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
+import { FiSend, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 
@@ -555,7 +554,7 @@ function RateLimitBanner({
 
 /* ──────────────────────────── Main Component ──────────────────────────── */
 
-export default function AIPage() {
+function AIContent() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
@@ -859,11 +858,6 @@ export default function AIPage() {
         }
     };
 
-    const clearChat = () => {
-        setMessages([]);
-        setInput("");
-        setLastSwitchInfo(null);
-    };
 
     /* Get the latest active rate limit for the banner */
     const latestRateLimit = rateLimits.length > 0
@@ -1130,5 +1124,13 @@ export default function AIPage() {
                 }
             `}</style>
         </div>
+    );
+}
+
+export default function AIPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-white/50">Loading AI...</div>}>
+            <AIContent />
+        </Suspense>
     );
 }

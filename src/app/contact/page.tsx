@@ -97,7 +97,7 @@ export default function ContactPage() {
          } else {
             toast.error(result.message);
          }
-      } catch (error) {
+      } catch {
          toast.error("Failed to send message. Please try again.");
       } finally {
          setIsSubmitting(false);

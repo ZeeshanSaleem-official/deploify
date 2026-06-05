@@ -92,7 +92,7 @@ export default function PrivacyPolicy() {
          content: (
             <div className="space-y-6">
                <p className="text-zinc-300 text-lg leading-relaxed">
-                  Deploify integrates <strong className="text-white">Google Gemini</strong> to power our AI assistant ("Deploify AI"). Understanding how your data is handled during AI interactions is critical to us:
+                  Deploify integrates <strong className="text-white">Google Gemini</strong> to power our AI assistant (&quot;Deploify AI&quot;). Understanding how your data is handled during AI interactions is critical to us:
                </p>
 
                <div className="space-y-4">
@@ -107,7 +107,7 @@ export default function PrivacyPolicy() {
                      <FaLock className="text-white text-2xl mt-1 shrink-0" />
                      <div>
                         <h4 className="text-white font-bold mb-1">No Persistent Storage of Conversations</h4>
-                        <p className="text-zinc-400 text-sm leading-relaxed">Deploify does <strong className="text-white">not</strong> store, log, or persist any AI conversation data on our servers after your browser session ends. Conversations exist only in your browser's memory during the active session and are discarded upon navigating away or closing the page.</p>
+                        <p className="text-zinc-400 text-sm leading-relaxed">Deploify does <strong className="text-white">not</strong> store, log, or persist any AI conversation data on our servers after your browser session ends. Conversations exist only in your browser&apos;s memory during the active session and are discarded upon navigating away or closing the page.</p>
                      </div>
                   </div>
                   <div className="flex items-start gap-4 p-5 bg-[#121214]/60 rounded-2xl border border-white/10">
@@ -138,7 +138,7 @@ export default function PrivacyPolicy() {
          content: (
             <div className="space-y-6">
                <p className="text-zinc-300 text-lg leading-relaxed">
-                  Deploify's Storage feature allows you to provision and manage high-performance databases directly from the dashboard. Here is how we handle your storage data:
+                  Deploify&apos;s Storage feature allows you to provision and manage high-performance databases directly from the dashboard. Here is how we handle your storage data:
                </p>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
