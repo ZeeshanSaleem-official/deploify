@@ -8,9 +8,10 @@ import { SiGithub } from 'react-icons/si';
 import EnvironmentVariables, { EnvVar } from "@/components/EnvironmentVariables";
 import BuildSettings from "@/components/BuildSettings";
 import UserDropdown from "@/components/UserDropdown";
-import { Service, AnalysisResult, DeploymentLog } from "@/types";
+import { Service, AnalysisResult, DeploymentLog, User } from "@/types";
 import { getRepoDisplayName } from "@/lib/utils";
 import { getFrameworkIcon, getFrameworkName } from "@/lib/framework-utils";
+import { getUser } from "@/actions/user.actions";
 
 function NewProjectFormInner() {
     const router = useRouter();
@@ -24,10 +25,12 @@ function NewProjectFormInner() {
 
     const [projectName, setProjectName] = useState("");
     const [isDeploying, setIsDeploying] = useState(false);
-    const [envVars, setEnvVars] = useState<EnvVar[]>([{ key: "", value: "", isSecret: true }]);
+    const [serviceEnvVars, setServiceEnvVars] = useState<Record<number, EnvVar[]>>({});
+    const [user, setUser] = useState<User | undefined>(undefined);
 
-    const [activeDeploymentId, setActiveDeploymentId] = useState<string | null>(null);
-    const [deploymentLogs, setDeploymentLogs] = useState<DeploymentLog[]>([]);
+    const [activeDeployments, setActiveDeployments] = useState<{ id: string, name: string }[]>([]);
+    const [deploymentLogs, setDeploymentLogs] = useState<Record<string, DeploymentLog[]>>({});
+    const [completedDeployments, setCompletedDeployments] = useState<Set<string>>(new Set());
     const logsEndRef = useRef<HTMLDivElement>(null);
 
     // Auto-scroll logs
@@ -36,34 +39,73 @@ function NewProjectFormInner() {
         if (crr) { crr.scrollIntoView({ behavior: "smooth" }); }
     }, [deploymentLogs]);
 
+    // Fetch User
     useEffect(() => {
-        if (!activeDeploymentId) return;
-
-        const eventSource = new EventSource(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/deployments/${activeDeploymentId}/stream`, { withCredentials: true });
-
-        eventSource.onmessage = (event) => {
-            try {
-                const parsed = JSON.parse(event.data);
-                if (parsed.type === "log") {
-                    setDeploymentLogs(prev => [...prev, { message: parsed.data.message, level: parsed.data.level, timestamp: parsed.data.timestamp }]);
-                } else if (parsed.type === "done") {
-                    setIsDeploying(false);
-                    setTimeout(() => {
-                        router.push(`/dashboard/deployments/${activeDeploymentId}`);
-                    }, 2000);
-                }
-            } catch (e) {
-                console.error("Failed to parse SSE message", e);
+        const fetchUser = async () => {
+            const data = await getUser();
+            if (data?.user) {
+                setUser(data.user);
             }
         };
+        fetchUser();
+    }, []);
 
-        eventSource.onerror = (err) => {
-            console.error("SSE Error:", err);
-            eventSource.close();
+    useEffect(() => {
+        if (activeDeployments.length === 0) return;
+
+        const eventSources: EventSource[] = [];
+
+        activeDeployments.forEach((dep) => {
+            const eventSource = new EventSource(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/deployments/${dep.id}/stream`, { withCredentials: true });
+
+            eventSource.onmessage = (event) => {
+                try {
+                    const parsed = JSON.parse(event.data);
+                    if (parsed.type === "log") {
+                        setDeploymentLogs(prev => ({
+                            ...prev,
+                            [dep.id]: [...(prev[dep.id] || []), { message: parsed.data.message, level: parsed.data.level, timestamp: parsed.data.timestamp }]
+                        }));
+                    } else if (parsed.type === "done") {
+                        setCompletedDeployments(prev => {
+                            const newSet = new Set(prev);
+                            newSet.add(dep.id);
+                            return newSet;
+                        });
+                    }
+                } catch (e) {
+                    console.error("Failed to parse SSE message", e);
+                }
+            };
+
+            eventSource.onerror = (err) => {
+                console.error("SSE Error:", err);
+                eventSource.close();
+            };
+
+            eventSources.push(eventSource);
+        });
+
+        return () => {
+            eventSources.forEach(es => es.close());
         };
+    }, [activeDeployments]);
 
-        return () => { eventSource.close(); };
-    }, [activeDeploymentId, router]);
+    // Check if all deployments are completed
+    useEffect(() => {
+        if (activeDeployments.length > 0 && completedDeployments.size === activeDeployments.length) {
+            setIsDeploying(false);
+            setTimeout(() => {
+                // If monorepo, maybe push to project overview, but for now push to dashboard
+                // or if it's a single service, push to the deployment
+                if (activeDeployments.length === 1) {
+                    router.push(`/dashboard/deployments/${activeDeployments[0].id}`);
+                } else {
+                    router.push(`/dashboard`);
+                }
+            }, 2000);
+        }
+    }, [completedDeployments, activeDeployments, router]);
 
     useEffect(() => {
         if (initialUrl) { handleAnalyze(initialUrl); }
@@ -92,6 +134,12 @@ function NewProjectFormInner() {
 
             setAnalysis(data.data);
             setProjectName(data.data.repoName);
+
+            const initialEnvVars: Record<number, EnvVar[]> = {};
+            data.data.services.forEach((_: any, i: number) => {
+                initialEnvVars[i] = [{ key: "", value: "", isSecret: true }];
+            });
+            setServiceEnvVars(initialEnvVars);
 
         } catch (err) {
             if (err instanceof Error) {
@@ -133,15 +181,20 @@ function NewProjectFormInner() {
                         outputDirectory: s.outputDirectory,
                         port: Number(s.port) || 3000,
                     })),
-                    envVars: envVars
-                        .filter((v) => v.key.trim() !== "" && v.value.trim() !== "")
-                        .map((v) => ({
-                            key: v.key.trim(),
-                            value: v.value.trim(),
-                            isSecret: v.isSecret !== false,
-                            serviceId: "",
-                            target: ["production", "preview", "development"],
-                        })),
+                    envVars: Object.entries(serviceEnvVars).flatMap(([indexStr, vars]) => {
+                        const index = parseInt(indexStr);
+                        const svcName = analysis.services[index]?.name || `${projectName}-service`;
+                        return vars
+                            .filter((v) => v.key.trim() !== "" && v.value.trim() !== "")
+                            .map((v) => ({
+                                key: v.key.trim(),
+                                value: v.value.trim(),
+                                isSecret: v.isSecret !== false,
+                                serviceId: "",
+                                serviceName: svcName,
+                                target: ["production", "preview", "development"],
+                            }));
+                    }),
                 }),
             });
 
@@ -152,9 +205,12 @@ function NewProjectFormInner() {
             }
 
             if (data.data.services && data.data.services.length > 0) {
-                const deploymentId = data.data.services[0].deploymentId;
-                setActiveDeploymentId(deploymentId);
-                // The useEffect will catch this and start streaming logs
+                const deps = data.data.services.map((s: any) => ({
+                    id: s.deploymentId,
+                    name: s.name,
+                })).filter((d: any) => d.id);
+
+                setActiveDeployments(deps);
             } else {
                 router.push("/dashboard");
             }
@@ -184,11 +240,11 @@ function NewProjectFormInner() {
                     <FiArrowLeft className="mr-2 w-4 h-4" /> Back
                 </Link>
                 <span className="font-semibold text-[14px]">New Project</span>
-                <UserDropdown />
+                <UserDropdown user={user} />
             </header>
 
             {/* Main Content */}
-            <main className="max-w-[760px] mx-auto pt-14 pb-24 px-6">
+            <main className={`${(analysis && analysis.isMonorepo) || activeDeployments.length > 1 ? 'max-w-[1200px]' : 'max-w-[760px]'} mx-auto pt-14 pb-24 px-6 transition-all duration-300`}>
 
                 {isAnalyzing ? (
                     <div className="flex flex-col items-center justify-center p-12 bg-[#0A0A0A] border border-white/10 rounded-xl space-y-4 shadow-2xl">
@@ -247,46 +303,71 @@ function NewProjectFormInner() {
                         </div>
 
                         {/* Iterate over detected services */}
-                        {analysis.services.map((svc, i) => (
-                            <div key={i} className="mb-6 space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    {/* Application Preset */}
-                                    <div>
-                                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Application Preset {analysis.isMonorepo ? `(${svc.name})` : ''}</label>
-                                        <button className="w-full flex items-center justify-between px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] transition-colors group">
-                                            <div className="flex items-center text-white">
-                                                <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center mr-2.5">
-                                                    {getFrameworkIcon(svc.framework, svc.runtime)}
+                        <div className={`${analysis.isMonorepo ? 'flex overflow-x-auto gap-6 pb-4 snap-x scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent' : ''}`}>
+                            {analysis.services.map((svc, i) => (
+                                <div key={i} className={`${analysis.isMonorepo ? 'w-[calc(100vw-48px)] md:w-[calc(50%-12px)] shrink-0 snap-center p-6 border border-white/5 bg-black/40 rounded-xl' : 'mb-6'} space-y-6`}>
+                                    {analysis.isMonorepo && (
+                                        <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                                            <h4 className="text-[15px] font-semibold text-white">{svc.name || `Service ${i + 1}`}</h4>
+                                            <div className="text-[12px] text-[#A1A1A1] bg-white/5 px-2 py-1 rounded">Service {i + 1}</div>
+                                        </div>
+                                    )}
+                                    <div className={`grid grid-cols-1 ${analysis.isMonorepo ? '' : 'md:grid-cols-2'} gap-6`}>
+                                        {/* Application Preset */}
+                                        <div>
+                                            <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Application Preset {analysis.isMonorepo ? `(${svc.name})` : ''}</label>
+                                            <div className="w-full flex items-center justify-between px-3 py-2.5 bg-[#000000] border border-white/10 rounded-md text-[14px]">
+                                                <div className="flex items-center text-white">
+                                                    <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center mr-2.5">
+                                                        {getFrameworkIcon(svc.framework, svc.runtime)}
+                                                    </div>
+                                                    <span>{getFrameworkName(svc.framework, svc.runtime)}</span>
                                                 </div>
-                                                <span>{getFrameworkName(svc.framework, svc.runtime)}</span>
                                             </div>
-                                            <FiChevronDown className="text-[#A1A1A1] group-hover:text-white transition-colors" />
-                                        </button>
-                                    </div>
+                                        </div>
 
-                                    {/* Root Directory */}
-                                    <div>
-                                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Root Directory</label>
-                                        <div className="relative">
-                                            <input
-                                                type="text"
-                                                value={svc.rootDirectory}
-                                                disabled
-                                                className="w-full px-3 py-2.5 bg-[#111111] border border-white/10 rounded-md text-[14px] text-[#A1A1A1] cursor-not-allowed focus:outline-none"
-                                            />
-                                            <button className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#222222] border border-white/5 rounded text-[13px] font-medium hover:bg-[#2A2A2A] transition-colors text-white">
-                                                Edit
-                                            </button>
+                                        {/* Root Directory */}
+                                        <div>
+                                            <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Root Directory</label>
+                                            <div className="relative">
+                                                <input
+                                                    type="text"
+                                                    value={svc.rootDirectory}
+                                                    disabled
+                                                    className="w-full px-3 py-2.5 bg-[#111111] border border-white/10 rounded-md text-[14px] text-[#A1A1A1] cursor-not-allowed focus:outline-none"
+                                                />
+                                            </div>
                                         </div>
                                     </div>
+
+                                    {/* Build and Output Settings */}
+                                    <BuildSettings svc={svc} index={i} updateService={updateService} />
+
+                                    {/* Environment Variables for Monorepos */}
+                                    {analysis.isMonorepo && (
+                                        <div className="pt-4 border-t border-white/5">
+                                            <h4 className="text-[13px] font-medium text-[#A1A1A1] mb-4">Environment Variables for {svc.name || `Service ${i + 1}`}</h4>
+                                            <EnvironmentVariables
+                                                envVars={serviceEnvVars[i] || [{ key: "", value: "", isSecret: true }]}
+                                                setEnvVars={(newVars) => {
+                                                    setServiceEnvVars(prev => ({ ...prev, [i]: newVars }));
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
+                            ))}
+                        </div>
 
-                                {/* Build and Output Settings */}
-                                <BuildSettings svc={svc} index={i} updateService={updateService} />
-                            </div>
-                        ))}
-
-                        <EnvironmentVariables envVars={envVars} setEnvVars={setEnvVars} />
+                        {/* Environment Variables for Single Service Repo */}
+                        {!analysis.isMonorepo && (
+                            <EnvironmentVariables
+                                envVars={serviceEnvVars[0] || [{ key: "", value: "", isSecret: true }]}
+                                setEnvVars={(newVars) => {
+                                    setServiceEnvVars(prev => ({ ...prev, 0: newVars }));
+                                }}
+                            />
+                        )}
 
                         <button
                             onClick={handleDeploy}
@@ -296,34 +377,38 @@ function NewProjectFormInner() {
                             {isDeploying ? <><FiLoader className="animate-spin" /> Deploying...</> : "Deploy"}
                         </button>
 
-                        {activeDeploymentId && (
-                            <div className="mt-6 bg-black rounded-lg border border-white/10 overflow-hidden font-mono text-[13px] shadow-inner">
-                                <div className="bg-[#111111] px-4 py-3 border-b border-white/10 text-white/60 flex justify-between items-center">
-                                    <span className="font-semibold text-white/80">Live Build Logs</span>
-                                    {isDeploying && <FiLoader className="animate-spin text-blue-400 w-4 h-4" />}
-                                </div>
-                                <div className="p-4 max-h-[350px] overflow-y-auto space-y-1.5 flex flex-col">
-                                    {deploymentLogs.length === 0 ? (
-                                        <div className="text-white/40 italic flex items-center gap-2">
-                                            <FiLoader className="animate-spin" /> Waiting for engine to start...
+                        {activeDeployments.length > 0 && (
+                            <div className={`mt-8 ${activeDeployments.length > 1 ? 'flex overflow-x-auto gap-6 pb-4 snap-x scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent' : 'space-y-6'}`}>
+                                {activeDeployments.map((dep) => (
+                                    <div key={dep.id} className={`${activeDeployments.length > 1 ? 'w-[calc(100vw-48px)] md:w-[calc(50%-12px)] shrink-0 snap-center flex flex-col' : ''} bg-black rounded-lg border border-white/10 overflow-hidden font-mono text-[13px] shadow-inner`}>
+                                        <div className="bg-[#111111] px-4 py-3 border-b border-white/10 text-white/60 flex justify-between items-center">
+                                            <span className="font-semibold text-white/80">Logs for {dep.name}</span>
+                                            {!completedDeployments.has(dep.id) && <FiLoader className="animate-spin text-blue-400 w-4 h-4" />}
                                         </div>
-                                    ) : (
-                                        deploymentLogs.map((log, idx) => (
-                                            <div key={idx} className={`leading-relaxed break-all ${log.level === 'error' ? 'text-red-400' :
-                                                log.level === 'warn' ? 'text-yellow-400' :
-                                                    'text-white/80'
-                                                }`}>
-                                                <span className="text-white/30 mr-3 select-none">
-                                                    {log.timestamp ? new Date(log.timestamp).toLocaleTimeString([], { hour12: false }) : ''}
-                                                </span>
-                                                <span className={log.message.includes("✅") || log.message.includes("🚀") ? "text-green-400 font-medium" : ""}>
-                                                    {log.message}
-                                                </span>
-                                            </div>
-                                        ))
-                                    )}
-                                    <div ref={logsEndRef} />
-                                </div>
+                                        <div className="p-4 max-h-[350px] overflow-y-auto space-y-1.5 flex flex-col">
+                                            {(!deploymentLogs[dep.id] || deploymentLogs[dep.id].length === 0) ? (
+                                                <div className="text-white/40 italic flex items-center gap-2">
+                                                    <FiLoader className="animate-spin" /> Waiting for engine to start...
+                                                </div>
+                                            ) : (
+                                                deploymentLogs[dep.id].map((log, idx) => (
+                                                    <div key={idx} className={`leading-relaxed break-all ${log.level === 'error' ? 'text-red-400' :
+                                                        log.level === 'warn' ? 'text-yellow-400' :
+                                                            'text-white/80'
+                                                        }`}>
+                                                        <span className="text-white/30 mr-3 select-none">
+                                                            {log.timestamp ? new Date(log.timestamp).toLocaleTimeString([], { hour12: false }) : ''}
+                                                        </span>
+                                                        <span className={log.message.includes("✅") || log.message.includes("🚀") ? "text-green-400 font-medium" : ""}>
+                                                            {log.message}
+                                                        </span>
+                                                    </div>
+                                                ))
+                                            )}
+                                            <div ref={logsEndRef} />
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
 
