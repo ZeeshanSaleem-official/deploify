@@ -30,6 +30,7 @@ jobs:
           tags: ghcr.io/ixismail/frontend-deploify:latest
           build-args: |
             NEXT_PUBLIC_BACKEND_URL=${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
+            NEXT_PUBLIC_GEMINI_API_KEY=${{ secrets.NEXT_PUBLIC_GEMINI_API_KEY }}
 
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.0.3

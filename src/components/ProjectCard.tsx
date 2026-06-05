@@ -17,7 +17,7 @@ export default function ProjectCard({ project }: { project: Project }) {
                   <Link href={`/dashboard/projects/${project.slug}`} className="hover:underline">
                      <h3 className="text-[15px] font-semibold text-white leading-snug">{project.name}</h3>
                   </Link>
-                  <span className="text-[13px] text-white/50 hover:underline">{project.slug}</span>
+                  <span className="text-[13px] text-white/50 ">{project.slug}</span>
                </div>
             </div>
             <ProjectOptionsDropdown projectId={project.id} projectSlug={project.slug} isFavorite={project.isFavorite} />

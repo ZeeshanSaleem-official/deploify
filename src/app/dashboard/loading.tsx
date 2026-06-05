@@ -1,6 +1,6 @@
 export default function Loading() {
     return (
-        <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
+        <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white mx-5">
             <div className="w-full">
 
                 {/* Header Skeleton */}
@@ -14,9 +14,6 @@ export default function Loading() {
                 </header>
 
                 <main>
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-3xl font-bold tracking-tight">Let&apos;s build something new</h2>
-                    </div>
                     {/* Top Search Area Skeleton */}
                     <div className="mb-8 flex items-center gap-4">
                         <div className="h-10 flex-1 bg-[#111111] border border-white/5 rounded-md animate-pulse"></div>
