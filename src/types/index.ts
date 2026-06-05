@@ -35,6 +35,7 @@ export interface Project {
    createdAt: string;
    updatedAt: string;
    isFavorite: boolean;
+   services: Service[];
 }
 
 export interface UserData {
@@ -43,6 +44,8 @@ export interface UserData {
 }
 
 export interface Service {
+   id: string;
+   slug: string;
    name: string;
    rootDirectory: string;
    serviceType: string;

@@ -15,7 +15,7 @@ export default function DeployInput() {
 
    return (
       <div className="flex flex-col">
-         <h2 className="text-xs font-semibold mb-5 tracking-widest text-white">LET'S BUILD SOMETHING NEW</h2>
+         <h2 className="text-xs font-semibold mb-5 tracking-widest text-white">LET&apos;S BUILD SOMETHING NEW</h2>
          <div className="flex gap-5 w-full">
             <div className="relative w-full">
                <FiPlus className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-lg" />

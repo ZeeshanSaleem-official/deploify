@@ -1,4 +1,9 @@
-export default function LogsPage() {
+import { getUserAllProjects } from "@/actions/user.actions";
+import LogsViewer from "./LogsViewer";
+
+export default async function LogsPage() {
+    const projects = await getUserAllProjects() || [];
+
     return (
         <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
             <main className="px-6 py-8 max-w-7xl mx-auto w-full">
@@ -9,9 +14,7 @@ export default function LogsPage() {
                     </div>
                 </div>
                 
-                <div className="flex flex-col items-center justify-center py-20 px-4 border border-white/5 rounded-2xl bg-white/2">
-                    <p className="text-white/50 text-sm">No logs available.</p>
-                </div>
+                <LogsViewer projects={projects} />
             </main>
         </div>
     );
