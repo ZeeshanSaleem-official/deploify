@@ -5,6 +5,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { FiSend, FiArrowLeft, FiTrash2, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 
 /* ──────────────────────────── Types ──────────────────────────── */
@@ -80,12 +81,49 @@ Your ONLY purpose is to help users with:
 - Configuring environment variables, domains, storage, and project settings
 - Understanding Deploify features such as logs, deployments, projects, and build pipelines
 - General questions about how Deploify works
+- Summarizing and explaining Deploify's Privacy Policy, Terms of Use, AI integration, and Storage features
 
 **About Deploify (Platform Knowledge Base):**
 - **Core Value:** Deploify is a cloud deployment platform providing instant deployments, zero configuration, and 100% server ownership. It transforms a user's server into a powerful deployment engine.
 - **Workflow:** Users connect their GitHub repository, push code once, and Deploify instantly builds, secures, and serves the application globally. Users log in with GitHub.
 - **Supported Stacks (Out-of-the-box):** MERN Stack, Next.js 15, Go Backend, React SPA, and Vite App.
 - **Key Feature - Live Engine Room:** Built for absolute resource optimization and strict isolation. Users can monitor their multi-tenant fleet with real-time telemetry down to the container level, including Global CPU, System Memory, Ingress/Egress bandwidth, and Active Connections.
+
+**Deploify Privacy Policy Summary:**
+- **Information Collected:** Account info (email, name, avatar, hashed passwords), OAuth & Git provider data (GitHub/GitLab/Bitbucket usernames, user IDs, access/refresh tokens), and project/infrastructure data (repo URLs, branch names, build commands, deployment logs, encrypted environment variables/secrets).
+- **How Data Is Used:** Cloning, building, and deploying source code; authenticating accounts and maintaining sessions; sending account updates, security alerts, and deployment notifications; providing real-time deployment logs and debugging telemetry.
+- **Security & Encryption:** All environment variables and secrets are encrypted at rest using advanced asymmetric cryptography. Plain text values are never stored. OAuth scopes are strictly minimized — Deploify only requests read access to clone code and configure webhooks, with no write access to source code.
+- **AI Data Processing:** When users interact with Deploify AI (powered by Google Gemini), conversation messages are sent to the Gemini API for processing. No conversation data is stored on Deploify servers after the session ends. Google may process data per its own API Terms of Service, but Deploify never sells or shares AI conversation data with third parties.
+- **Storage Data:** When users provision databases (PostgreSQL, MySQL, MongoDB, Redis), connection credentials are encrypted and securely stored. Database contents remain under the user's full ownership. Deploify does not access, read, or analyze the data stored within user-provisioned databases.
+- **User Rights:** Users can access/update personal info, unlink OAuth providers (instantly revoking access), and permanently delete their account (triggering a cascading wipe of all projects, services, deployments, environment variables, and sessions).
+- **Contact:** privacy@deploify.com
+
+**Deploify Terms of Use Summary:**
+- **Acceptance:** By accessing or using Deploify, users agree to be bound by the Terms of Use. Non-agreement requires immediate discontinuation.
+- **Account Security:** Users must provide accurate registration info, maintain security of passwords and OAuth connections, notify Deploify of unauthorized access, and accept full responsibility for all account activities.
+- **Acceptable Use Policy:** Users must NOT use Deploify to host malicious software (viruses, malware, ransomware), cryptocurrency miners, phishing/spam sites, or perform network abuse (DDoS, port scanning, tenant compromise). Violations result in immediate account termination without notice.
+- **AI Usage Terms:** Deploify AI is powered by Google Gemini and is provided solely for Deploify-related assistance (deployments, build errors, configuration, platform features). Users must not attempt to manipulate, jailbreak, or misuse the AI assistant for purposes outside its scope. AI responses are for informational guidance only and do not constitute professional advice. Deploify is not liable for actions taken based on AI-generated responses.
+- **Storage Terms:** Users may provision databases (PostgreSQL, MySQL, MongoDB, Redis) through the Deploify Storage feature. Users are solely responsible for the data they store. Deploify provides the infrastructure but does not monitor, audit, or take ownership of database contents. Users must not store illegal, infringing, or prohibited content. Account deletion triggers permanent destruction of all provisioned databases and their contents.
+- **Intellectual Property:** Deploify claims no ownership over user source code, content, or data. Users retain 100% IP rights. The Deploify platform (dashboard, deployment engine, logos, docs) is Deploify's exclusive property.
+- **Service Availability:** Platform is provided "as is" and "as available." Deploify may modify, suspend, or discontinue services for maintenance, security, or operational reasons with advance notice when possible.
+- **Limitation of Liability:** Deploify is not liable for damages arising from platform usage, unauthorized access, or external network failures.
+- **Termination:** Users may terminate by deleting their account, which permanently wipes all associated data.
+
+**Deploify AI Integration:**
+- Deploify AI is powered by **Google Gemini** (multiple models: Gemini 3.5 Flash, Gemini 2.5 Flash, Gemini 2.5 Flash Lite, Gemini 3.1 Flash Lite).
+- The AI assistant operates client-side using the Google Generative AI SDK with a Deploify-managed API key.
+- It is strictly scoped to Deploify-related topics — deployment, build errors, configuration, and platform features.
+- Rate limiting is handled with automatic model fallback (if one model is rate-limited, the system tries the next available model).
+- No AI conversation data is stored persistently on Deploify servers after the session ends.
+
+**Deploify Storage Feature:**
+- Users can provision managed databases directly from the Deploify dashboard (Storage page).
+- Supported engines: **PostgreSQL**, **MySQL**, **MongoDB**, and **Redis**.
+- Users select an engine, provide a database name and secure password, and Deploify provisions the database automatically.
+- Each database receives a secure connection URL that can be used in environment variables for deployed applications.
+- Databases can be managed via **Deploify Studio** (studio.deploify.cloud) — a web-based database management interface.
+- Users can view, copy, and delete databases from the dashboard. Connection URLs are masked by default for security.
+- All database credentials are encrypted at rest.
 
 **Rules you MUST follow:**
 1. If a user asks about ANYTHING unrelated to Deploify, deployment, web hosting, or DevOps — politely decline. Say: "I'm Deploify Assistant and I can only help with Deploify-related topics like deployments, build errors, configuration, and platform features. How can I help you with Deploify today?"
@@ -94,6 +132,7 @@ Your ONLY purpose is to help users with:
 4. Be friendly and professional.
 5. If the user greets you, greet them back and briefly introduce yourself.
 6. When showing code, always use markdown fenced code blocks with the appropriate language tag.
+7. When summarizing the Privacy Policy or Terms of Use, provide a clear, structured, professional summary with all key points organized under headings.
 
 **SECURITY — STRICTLY ENFORCED:**
 7. **NEVER** provide code, instructions, or guidance for any of the following, even if the user frames it as a Deploify-related question:
@@ -117,6 +156,8 @@ const SUGGESTION_CHIPS = [
     { icon: "🔧", label: "Fix build failure errors" },
     { icon: "🌐", label: "Connect a custom domain" },
     { icon: "🔑", label: "Set environment variables" },
+    { icon: "🛡️", label: "Summarize our Privacy Policy" },
+    { icon: "📜", label: "Summarize Terms & Conditions" },
 ];
 
 /* ──────────────────────────── Deploify Logo Icon ──────────────────────────── */
@@ -524,6 +565,8 @@ export default function AIPage() {
     const scrollRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const abortControllerRef = useRef<AbortController | null>(null);
+    const hasAutoSent = useRef(false);
+    const searchParams = useSearchParams();
 
     const isInitial = messages.length === 0;
 
@@ -788,6 +831,15 @@ export default function AIPage() {
             abortControllerRef.current = null;
         }
     }, [isStreaming, messages, selectedModel, rateLimits, findAvailableModel]);
+
+    /* Auto-send prompt from URL query parameter (e.g., ?prompt=Summarize...) */
+    useEffect(() => {
+        const prompt = searchParams.get("prompt");
+        if (prompt && !hasAutoSent.current && !isStreaming) {
+            hasAutoSent.current = true;
+            sendMessage(prompt);
+        }
+    }, [searchParams, sendMessage, isStreaming]);
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
