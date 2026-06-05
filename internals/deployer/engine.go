@@ -203,21 +203,47 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 
 	// Construct Dynamic Dockerfile based on Analyzer configuration
 	var dockerfileBuilder strings.Builder
-	dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
-	
-	// Inject Environment Variables as ARGs and ENVs
-	for k := range cfg.EnvVars {
-		dockerfileBuilder.WriteString(fmt.Sprintf("ARG %s\nENV %s=$%s\n", k, k, k))
+
+	if cfg.ServiceType == "static_site" {
+		// Multi-stage build for static sites using Nginx
+		dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine AS builder\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
+		
+		for k := range cfg.EnvVars {
+			dockerfileBuilder.WriteString(fmt.Sprintf("ARG %s\nENV %s=$%s\n", k, k, k))
+		}
+		
+		if cfg.InstallCommand != "" {
+			dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.InstallCommand))
+		}
+		if cfg.BuildCommand != "" {
+			dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.BuildCommand))
+		}
+		
+		outputDir := cfg.OutputDirectory
+		if outputDir == "" {
+			outputDir = "dist" // fallback
+		}
+		dockerfileBuilder.WriteString("FROM nginx:alpine\n")
+		// Optional: Add a simple nginx conf if needed, or just rely on default.
+		dockerfileBuilder.WriteString(fmt.Sprintf("COPY --from=builder /app/%s /usr/share/nginx/html\n", outputDir))
+		dockerfileBuilder.WriteString("EXPOSE 80\nCMD [\"nginx\", \"-g\", \"daemon off;\"]\n")
+	} else {
+		// Standard build for web servers
+		dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
+		
+		for k := range cfg.EnvVars {
+			dockerfileBuilder.WriteString(fmt.Sprintf("ARG %s\nENV %s=$%s\n", k, k, k))
+		}
+		
+		if cfg.InstallCommand != "" {
+			dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.InstallCommand))
+		}
+		if cfg.BuildCommand != "" {
+			dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.BuildCommand))
+		}
+		
+		dockerfileBuilder.WriteString(fmt.Sprintf("ENV PORT=%d\nEXPOSE %d\nCMD [\"sh\", \"-c\", \"%s\"]\n", cfg.Port, cfg.Port, cfg.StartCommand))
 	}
-	
-	if cfg.InstallCommand != "" {
-		dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.InstallCommand))
-	}
-	if cfg.BuildCommand != "" {
-		dockerfileBuilder.WriteString(fmt.Sprintf("RUN %s\n", cfg.BuildCommand))
-	}
-	
-	dockerfileBuilder.WriteString(fmt.Sprintf("ENV PORT=%d\nEXPOSE %d\nCMD [\"sh\", \"-c\", \"%s\"]\n", cfg.Port, cfg.Port, cfg.StartCommand))
 
 	dockerfileContent := dockerfileBuilder.String()
 
