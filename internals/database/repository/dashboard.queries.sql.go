@@ -41,7 +41,18 @@ SELECT
                 'isMonorepo', p."isMonorepo",
                 'isFavorite', p."isFavorite",
                 'description', p.description,
-                'createdAt', p."createdAt"
+                'createdAt', p."createdAt",
+                'services', COALESCE(
+                    (SELECT json_agg(json_build_object(
+                        'id', s.id,
+                        'name', s.name,
+                        'slug', s.slug,
+                        'defaultSubdomain', s."defaultSubdomain"
+                    ))
+                    FROM "projectServices" s
+                    WHERE s."projectId" = p.id),
+                    '[]'::json
+                )
             ))
             FROM (
                 SELECT id, "userId", name, slug, "gitRepoUrl", "gitBranch", "gitProvider", "isMonorepo", description, "isActive", "createdAt", "updatedAt", "isFavorite" FROM "projects" p2

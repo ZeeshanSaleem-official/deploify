@@ -570,3 +570,80 @@ func (h *ProjectHandler) HandleDeleteEnvVar(w http.ResponseWriter, r *http.Reque
 
 	res.JSON(w, "Environment variable deleted successfully.", http.StatusOK, nil)
 }
+
+// ── Custom Domains Handlers ──
+
+func (h *ProjectHandler) HandleListDomains(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value(middleware.UserIDKey).(string)
+	serviceID := chi.URLParam(r, "serviceId")
+
+	domains, err := h.projectService.ListServiceDomains(r.Context(), userID, serviceID)
+	if err != nil {
+		apperr.RespondError(w, err)
+		return
+	}
+
+	apperr.RespondJSON(w, http.StatusOK, map[string]interface{}{
+		"success": true,
+		"domains": domains,
+	})
+}
+
+func (h *ProjectHandler) HandleAddDomain(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value(middleware.UserIDKey).(string)
+	serviceID := chi.URLParam(r, "serviceId")
+
+	var req dtos.AddDomainRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		apperr.RespondError(w, apperr.NewBadRequest("Invalid request body"))
+		return
+	}
+	defer r.Body.Close()
+
+	if err := utils.ValidateStruct(req); err != nil {
+		apperr.RespondError(w, err)
+		return
+	}
+
+	domain, err := h.projectService.AddServiceDomain(r.Context(), userID, serviceID, req)
+	if err != nil {
+		apperr.RespondError(w, err)
+		return
+	}
+
+	apperr.RespondJSON(w, http.StatusCreated, map[string]interface{}{
+		"success": true,
+		"domain":  domain,
+	})
+}
+
+func (h *ProjectHandler) HandleVerifyDomain(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value(middleware.UserIDKey).(string)
+	serviceID := chi.URLParam(r, "serviceId")
+	domainID := chi.URLParam(r, "domainId")
+
+	domain, err := h.projectService.VerifyServiceDomain(r.Context(), userID, serviceID, domainID)
+	if err != nil {
+		apperr.RespondError(w, err)
+		return
+	}
+
+	apperr.RespondJSON(w, http.StatusOK, map[string]interface{}{
+		"success": true,
+		"domain":  domain,
+	})
+}
+
+func (h *ProjectHandler) HandleDeleteDomain(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value(middleware.UserIDKey).(string)
+	serviceID := chi.URLParam(r, "serviceId")
+	domainID := chi.URLParam(r, "domainId")
+
+	err := h.projectService.DeleteServiceDomain(r.Context(), userID, serviceID, domainID)
+	if err != nil {
+		apperr.RespondError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

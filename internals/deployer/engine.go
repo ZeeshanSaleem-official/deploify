@@ -33,6 +33,7 @@ type DeployConfig struct {
 	Runtime         string
 	RuntimeVersion  string
 	Subdomain       string
+	CustomDomains   []string
 	EnvVars         map[string]string // Decrypted env vars to inject
 }
 
@@ -293,7 +294,12 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 
 	// Run the container attached to the Traefik network with routing labels.
 	// We no longer bind to a host port natively, Traefik handles the routing.
-	hostRule := fmt.Sprintf("Host(`%s.deploify.cloud`)", cfg.Subdomain)
+	
+	hostRules := []string{fmt.Sprintf("Host(`%s.deploify.cloud`)", cfg.Subdomain)}
+	for _, domain := range cfg.CustomDomains {
+		hostRules = append(hostRules, fmt.Sprintf("Host(`%s`)", domain))
+	}
+	hostRule := strings.Join(hostRules, " || ")
 	
 	runArgs := []string{
 		"run", "-d", "--name", containerName,

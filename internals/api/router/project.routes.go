@@ -46,6 +46,12 @@ func ProjectRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 		r.Get("/{projectId}/envs", h.HandleListEnvVars)
 		r.Post("/{projectId}/envs", h.HandleCreateEnvVar)
 		r.Delete("/{projectId}/envs/{envId}", h.HandleDeleteEnvVar)
+
+		// Custom Domains
+		r.Get("/services/{serviceId}/domains", h.HandleListDomains)
+		r.Post("/services/{serviceId}/domains", h.HandleAddDomain)
+		r.Post("/services/{serviceId}/domains/{domainId}/verify", h.HandleVerifyDomain)
+		r.Delete("/services/{serviceId}/domains/{domainId}", h.HandleDeleteDomain)
 	})
 
 	return r

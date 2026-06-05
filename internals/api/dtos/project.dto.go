@@ -131,3 +131,19 @@ type EnvVarResponse struct {
 	Target    []string `json:"target"`
 	CreatedAt string   `json:"createdAt"`
 }
+
+type DomainResponse struct {
+	ID                 string `json:"id"`
+	ServiceId          string `json:"serviceId"`
+	Domain             string `json:"domain"`
+	IsWwwRedirect      bool   `json:"isWwwRedirect"`
+	VerificationStatus string `json:"verificationStatus"`
+	VerificationToken  string `json:"verificationToken"`
+	VerifiedAt         string `json:"verifiedAt,omitempty"`
+	CreatedAt          string `json:"createdAt"`
+}
+
+type AddDomainRequest struct {
+	Domain        string `json:"domain" validate:"required,min=3"`
+	IsWwwRedirect bool   `json:"isWwwRedirect"`
+}
