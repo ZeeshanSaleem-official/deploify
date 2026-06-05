@@ -80,7 +80,7 @@ export default function LogsViewer({ projects }: LogsViewerProps) {
         setLogs([]);
         setIsStreaming(true);
 
-        const url = `${env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${selectedService.id}/logs/stream`;
+        const url = `${env.NEXT_PUBLIC_BACKEND_URL}/api/v1/deployments/services/${selectedService.id}/logs/stream`;
         eventSourceRef.current = new EventSource(url, { withCredentials: true });
 
         eventSourceRef.current.onmessage = (event) => {

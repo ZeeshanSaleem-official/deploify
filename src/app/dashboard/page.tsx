@@ -1,8 +1,67 @@
+import Link from "next/link";
 import DeployInput from "@/components/DeployInput";
 import RepositoryBrowser from "@/components/RepositoryBrowser";
 import { getUser, getUserAllProjects } from "@/actions/user.actions";
 import ProjectCard from "@/components/ProjectCard";
 import { Project } from "@/types";
+import { SiNextdotjs, SiExpress, SiVite, SiReact, SiVuedotjs } from "react-icons/si";
+
+const BOILERPLATES = [
+   {
+      id: 'nextjs',
+      name: 'Next.js Boilerplate',
+      description: 'Get started with Next.js and React.',
+      url: 'https://github.com/ixismail/nextjs-boilerplate.git',
+      icon: (
+         <div className="w-12 h-12 rounded-full border border-white/10 bg-black flex items-center justify-center shrink-0">
+            <SiNextdotjs className="text-[22px] text-white" />
+         </div>
+      )
+   },
+   {
+      id: 'express',
+      name: 'Express.js',
+      description: 'Get started with Express.js.',
+      url: 'https://github.com/ixismail/rest-api-node.git',
+      icon: (
+         <div className="w-12 h-12 rounded-full border border-white/10 bg-[#111111] flex items-center justify-center shrink-0">
+            <SiExpress className="text-[22px] text-white" />
+         </div>
+      )
+   },
+   {
+      id: 'vite-react',
+      name: 'Vite + React',
+      description: 'Get started with Vite and React.',
+      url: 'https://github.com/ixismail/react-boilerplate.git',
+      icon: (
+         <div className="flex -space-x-6 shrink-0">
+            <div className="w-12 h-12 rounded-full border-2 border-[#0a0a0a] bg-[#111] flex items-center justify-center relative z-0">
+               <SiVite className="text-[22px] text-[#646CFF]" />
+            </div>
+            <div className="w-12 h-12 rounded-full border-2 border-[#0a0a0a] bg-black flex items-center justify-center relative z-10">
+               <SiReact className="text-[22px] text-[#61DAFB]" />
+            </div>
+         </div>
+      )
+   },
+   {
+      id: 'vite-vue',
+      name: 'Vite + Vue',
+      description: 'Get started with Vite and Vue.',
+      url: 'https://github.com/ixismail/vue-boilerplate.git',
+      icon: (
+         <div className="flex -space-x-6 shrink-0">
+            <div className="w-12 h-12 rounded-full border-2 border-[#0a0a0a] bg-[#111] flex items-center justify-center relative z-0">
+               <SiVite className="text-[22px] text-[#646CFF]" />
+            </div>
+            <div className="w-12 h-12 rounded-full border-2 border-[#0a0a0a] bg-black flex items-center justify-center relative z-10">
+               <SiVuedotjs className="text-[22px] text-[#4FC08D]" />
+            </div>
+         </div>
+      )
+   }
+];
 
 export default async function Dashboard() {
    const userData = await getUser();
@@ -39,39 +98,23 @@ export default async function Dashboard() {
                   <div className="mb-10">
                      <h2 className="text-xs font-semibold mb-3 tracking-widest text-white">GET STARTED WITH OUR BOILERPLATES</h2>
                      <div className="flex flex-col space-y-3">
-                        {/* Next.js Boilerplate */}
-                        <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
-                           <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 rounded-full border border-white/10 bg-black flex items-center justify-center shrink-0">
-                                 <svg viewBox="0 0 180 180" width="22" height="22" fill="white">
-                                    <path d="M149.508 157.619l-79.6-104.593v100.9h-18v-126.3h16.292l82.808 108.993-1.5 1zm-19.4-126.3h18v126.3h-18z" />
-                                 </svg>
+                        {BOILERPLATES.map((bp) => (
+                           <div key={bp.id} className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
+                              <div className="flex items-center gap-2">
+                                 {bp.icon}
+                                 <div>
+                                    <h3 className="text-[15px] font-semibold text-white">{bp.name}</h3>
+                                    <p className="text-[13px] text-white/50">{bp.description}</p>
+                                 </div>
                               </div>
-                              <div>
-                                 <h3 className="text-[15px] font-semibold text-white">Next.js Boilerplate</h3>
-                                 <p className="text-[13px] text-white/50">Get started with Next.js and React.</p>
-                              </div>
+                              <Link
+                                 href={`/new-project?url=${encodeURIComponent(bp.url)}`}
+                                 className="px-5 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium transition-colors"
+                              >
+                                 Deploy
+                              </Link>
                            </div>
-                           <button className="px-5 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium transition-colors">
-                              Deploy
-                           </button>
-                        </div>
-
-                        {/* Express.js */}
-                        <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
-                           <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 rounded-full border border-white/10 bg-[#111111] flex items-center justify-center shrink-0">
-                                 <span className="text-white/70 font-mono text-xs">API</span>
-                              </div>
-                              <div>
-                                 <h3 className="text-[15px] font-semibold text-white">Express.js</h3>
-                                 <p className="text-[13px] text-white/50">Get started with Express.js.</p>
-                              </div>
-                           </div>
-                           <button className="px-5 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium transition-colors">
-                              Deploy
-                           </button>
-                        </div>
+                        ))}
                      </div>
                   </div>
                </div>
