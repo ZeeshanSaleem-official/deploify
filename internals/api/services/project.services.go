@@ -239,7 +239,7 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		envVars := make(map[string]string)
 		for _, ev := range req.EnvVars {
 			// Include project-wide vars and service-specific vars
-			if ev.ServiceId == "" || ev.ServiceId == svc.ID.String() {
+			if (ev.ServiceId == "" && ev.ServiceName == "") || ev.ServiceId == svc.ID.String() || ev.ServiceName == svc.Name {
 				envVars[ev.Key] = ev.Value
 			}
 		}
@@ -279,6 +279,14 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		var serviceID pgtype.UUID
 		if ev.ServiceId != "" {
 			serviceID.Scan(ev.ServiceId)
+		} else if ev.ServiceName != "" {
+			// Find the service by name in the created services
+			for _, svcRes := range serviceResponses {
+				if svcRes.Name == ev.ServiceName {
+					serviceID.Scan(svcRes.ID)
+					break
+				}
+			}
 		}
 
 		encryptedValue, err := crypto.Encrypt(ev.Value, s.envs.EncryptionKey)

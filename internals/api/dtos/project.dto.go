@@ -46,8 +46,9 @@ type CreateEnvVarRequest struct {
 	Key       string   `json:"key"       validate:"required,min=1,max=255"`
 	Value     string   `json:"value"     validate:"required"`
 	IsSecret  bool     `json:"isSecret"`
-	ServiceId string   `json:"serviceId"` // Empty = project-wide
-	Target    []string `json:"target"`    // ["production", "preview", "development"]
+	ServiceId   string   `json:"serviceId"` // Empty = project-wide
+	ServiceName string   `json:"serviceName"` // Used during project creation to link to a service before it has an ID
+	Target      []string `json:"target"`    // ["production", "preview", "development"]
 }
 
 // ── Update Project ──
