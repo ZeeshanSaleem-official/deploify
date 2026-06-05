@@ -431,7 +431,7 @@ function ModelOption({
                     ? "opacity-40 cursor-not-allowed"
                     : isSelected
                         ? "bg-white/10"
-                        : "hover:bg-white/[0.06]"
+                        : "hover:bg-white/6"
                 }`}
             id={`ai-model-${model.id}`}
         >
@@ -847,7 +847,7 @@ export default function AIPage() {
                             </div>
                         </div>
 
-                        <h2 className="text-3xl sm:text-4xl font-bold text-center mb-2 bg-gradient-to-r from-white via-white/90 to-white/70 bg-clip-text text-transparent">
+                        <h2 className="text-3xl sm:text-4xl font-bold text-center mb-2 bg-linear-to-r from-white via-white/90 to-white/70 bg-clip-text text-transparent">
                             How can I help you deploy?
                         </h2>
                         <p className="text-white/40 text-center mb-10 max-w-md text-sm">
@@ -898,7 +898,7 @@ export default function AIPage() {
                                 <button
                                     key={chip.label}
                                     onClick={() => sendMessage(chip.label)}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-[#0a0a0a] text-sm text-white/60 hover:text-white hover:border-white/25 hover:bg-white/[0.08] transition-all duration-200"
+                                    className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-[#0a0a0a] text-sm text-white/60 hover:text-white hover:border-white/25 hover:bg-white/8 transition-all duration-200"
                                     id={`ai-chip-${chip.label.toLowerCase().replace(/\s+/g, "-").replace(/[?]/g, "")}`}
                                 >
                                     <span>{chip.icon}</span>

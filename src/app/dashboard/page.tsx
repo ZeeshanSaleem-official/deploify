@@ -16,10 +16,13 @@ export default async function Dashboard() {
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black">
 
          {/* ---- Main content ---- */}
-         <main className="text-white px-6">
+         <main className="px-6 py-8 max-w-7xl mx-auto w-full text-white">
             <div className="mb-12">
-               <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-3xl font-bold tracking-tight">Let&apos;s build something new</h2>
+               <div className="flex items-center justify-between mb-8">
+                  <div>
+                     <h2 className="text-3xl font-bold tracking-tight mb-2">Overview</h2>
+                     <p className="text-white/50">Deploy a new project from a repository or start with a boilerplate.</p>
+                  </div>
                </div>
 
                <DeployInput />
@@ -27,14 +30,14 @@ export default async function Dashboard() {
 
             <div className="grid grid-cols-5 flex-1 gap-5">
                <div className="col-span-2 flex-1">
-                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/80">CREATE NEW PROJECT</h2>
+                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white">CREATE NEW PROJECT</h2>
 
                   <RepositoryBrowser connections={connections} />
 
                   <div className="my-10 h-px border-t border-white/10" />
 
                   <div className="mb-10">
-                     <h2 className="text-xs font-semibold mb-3 tracking-widest text-white/80">GET STARTED WITH OUR BOILERPLATES</h2>
+                     <h2 className="text-xs font-semibold mb-3 tracking-widest text-white">GET STARTED WITH OUR BOILERPLATES</h2>
                      <div className="flex flex-col space-y-3">
                         {/* Next.js Boilerplate */}
                         <div className="flex items-center justify-between p-4 bg-[#0a0a0a] border border-white/10 rounded-xl hover:border-white/20 transition-colors">
@@ -75,7 +78,7 @@ export default async function Dashboard() {
 
                {/* Right side: Projects */}
                <div className="col-span-3 flex-1 mt-10 xl:mt-0">
-                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white/80">RECENT PROJECTS</h2>
+                  <h2 className="text-xs font-semibold mb-5 tracking-widest text-white">RECENT PROJECTS</h2>
 
                   {projects.length === 0 ? (
                      <div className="text-white/40 py-8 px-4 min-h-72 flex flex-col justify-center items-center text-center border border-white/10 rounded-xl bg-[#0a0a0a]">

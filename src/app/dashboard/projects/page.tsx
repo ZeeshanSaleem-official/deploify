@@ -35,7 +35,7 @@ export default async function ProjectsPage() {
             <main className="px-6 py-8 max-w-7xl mx-auto w-full">
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight mb-2">Projects</h1>
+                        <h2 className="text-3xl font-bold tracking-tight mb-2">Projects</h2>
                         <p className="text-white/50">Manage your deployed applications and services.</p>
                     </div>
 

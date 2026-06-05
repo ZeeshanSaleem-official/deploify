@@ -101,12 +101,13 @@ export default function StoragePage() {
    };
 
    return (
-      <div className="flex-1 flex flex-col min-h-screen bg-black text-white px-6 pb-20">
-         <div className="mb-12">
-            <div className="flex items-center justify-between mb-2">
-               <h2 className="text-3xl font-bold tracking-tight">Storage</h2>
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-black text-white">
+         <main className="px-6 py-8 max-w-7xl mx-auto w-full pb-20">
+         <div className="flex items-center justify-between mb-8">
+            <div>
+               <h2 className="text-3xl font-bold tracking-tight mb-2">Storage</h2>
+               <p className="text-white/50">Provision and manage high-performance databases for your projects.</p>
             </div>
-            <p className="text-white/50 text-sm">Provision and manage high-performance databases for your projects.</p>
          </div>
 
          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
@@ -301,6 +302,7 @@ export default function StoragePage() {
                )}
             </div>
          </div>
+         </main>
       </div>
    );
 }
