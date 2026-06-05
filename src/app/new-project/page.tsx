@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from 'next/link';
-import { FiArrowLeft, FiChevronDown, FiGitBranch, FiLoader } from 'react-icons/fi';
+import { FiArrowLeft, FiGitBranch, FiLoader } from 'react-icons/fi';
 import { SiGithub } from 'react-icons/si';
 import EnvironmentVariables, { EnvVar } from "@/components/EnvironmentVariables";
 import BuildSettings from "@/components/BuildSettings";
@@ -136,7 +136,7 @@ function NewProjectFormInner() {
             setProjectName(data.data.repoName);
 
             const initialEnvVars: Record<number, EnvVar[]> = {};
-            data.data.services.forEach((_: any, i: number) => {
+            data.data.services.forEach((_: unknown, i: number) => {
                 initialEnvVars[i] = [{ key: "", value: "", isSecret: true }];
             });
             setServiceEnvVars(initialEnvVars);
@@ -205,10 +205,10 @@ function NewProjectFormInner() {
             }
 
             if (data.data.services && data.data.services.length > 0) {
-                const deps = data.data.services.map((s: any) => ({
+                const deps = data.data.services.map((s: { deploymentId: string; name: string }) => ({
                     id: s.deploymentId,
                     name: s.name,
-                })).filter((d: any) => d.id);
+                })).filter((d: { id: string; name: string }) => d.id);
 
                 setActiveDeployments(deps);
             } else {
