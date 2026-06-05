@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // output: "standalone", // Temporarily disabled due to Windows ENOENT build bug
   images: {
     remotePatterns: [
       {

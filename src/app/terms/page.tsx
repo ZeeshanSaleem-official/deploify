@@ -7,7 +7,9 @@ import {
    FaExclamationTriangle,
    FaDoorOpen,
    FaCheckCircle,
-   FaTimesCircle
+   FaTimesCircle,
+   FaRobot,
+   FaDatabase
 } from "react-icons/fa";
 
 export const metadata = {
@@ -128,22 +130,118 @@ export default function TermsOfUse() {
          )
       },
       {
+         id: "ai-usage",
+         title: "5. AI Services (Gemini Integration)",
+         content: (
+            <div className="space-y-6">
+               <p className="text-zinc-300 text-lg leading-relaxed">
+                  Deploify provides an AI-powered assistant (&quot;Deploify AI&quot;) powered by <strong className="text-white">Google Gemini</strong>. By using this feature, you agree to the following terms:
+               </p>
+
+               <div className="space-y-4">
+                  <div className="flex items-start gap-4 p-5 bg-[#121214]/60 rounded-2xl border border-white/10">
+                     <FaRobot className="text-white text-2xl mt-1 shrink-0" />
+                     <div>
+                        <h4 className="text-white font-bold mb-1">Scope of AI Assistance</h4>
+                        <p className="text-zinc-400 text-sm leading-relaxed">Deploify AI is designed <strong className="text-white">exclusively</strong> for Deploify-related assistance, including deployment guidance, build error troubleshooting, configuration help, and platform feature explanations. The AI will decline requests that fall outside this scope.</p>
+                     </div>
+                  </div>
+                  <div className="flex items-start gap-4 p-5 bg-[#121214]/60 rounded-2xl border border-white/10">
+                     <FaExclamationTriangle className="text-white text-2xl mt-1 shrink-0" />
+                     <div>
+                        <h4 className="text-white font-bold mb-1">No Professional Advice</h4>
+                        <p className="text-zinc-400 text-sm leading-relaxed">AI-generated responses are provided for <strong className="text-white">informational and guidance purposes only</strong> and do not constitute professional, legal, or technical advice. Deploify is <strong className="text-white">not liable</strong> for any actions taken, code changes made, or configurations applied based on AI-generated responses.</p>
+                     </div>
+                  </div>
+                  <div className="flex items-start gap-4 p-5 bg-[#121214]/60 rounded-2xl border border-white/10">
+                     <FaTimesCircle className="text-white text-2xl mt-1 shrink-0" />
+                     <div>
+                        <h4 className="text-white font-bold mb-1">Prohibited AI Usage</h4>
+                        <p className="text-zinc-400 text-sm leading-relaxed">You must <strong className="text-white">not</strong> attempt to manipulate, jailbreak, override, or misuse the AI assistant through prompt injection, social engineering, or any technique designed to circumvent its safety guidelines. Any attempt to extract harmful content, generate malicious code, or abuse the AI service will be treated as a violation of these Terms.</p>
+                     </div>
+                  </div>
+                  <div className="flex items-start gap-4 p-5 bg-[#121214]/60 rounded-2xl border border-white/10">
+                     <FaCheckCircle className="text-white text-2xl mt-1 shrink-0" />
+                     <div>
+                        <h4 className="text-white font-bold mb-1">Third-Party Processing</h4>
+                        <p className="text-zinc-400 text-sm leading-relaxed">AI conversations are processed by <strong className="text-white">Google Gemini API</strong>. By using Deploify AI, you acknowledge that your conversation messages are transmitted to Google&apos;s servers for processing in accordance with Google&apos;s Gemini API Terms of Service. Deploify does not persist AI conversations after your session ends.</p>
+                     </div>
+                  </div>
+               </div>
+
+               <div className="bg-white/5 border border-white/10 p-5 rounded-xl text-zinc-300 text-sm font-medium">
+                  Deploify reserves the right to modify, limit, or discontinue the AI service at any time. Rate limits apply on a per-model basis and the system may automatically switch between available Gemini models to ensure service continuity.
+               </div>
+            </div>
+         )
+      },
+      {
+         id: "storage-terms",
+         title: "6. Cloud Storage &amp; Database Services",
+         content: (
+            <div className="space-y-6">
+               <p className="text-zinc-300 text-lg leading-relaxed">
+                  Deploify&apos;s Storage feature enables you to provision managed databases (PostgreSQL, MySQL, MongoDB, Redis) directly from the dashboard. By using this feature, you agree to:
+               </p>
+
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-[#121214]/60 border border-white/10 p-6 rounded-2xl">
+                     <h4 className="text-lg font-bold text-white mb-3 flex items-center gap-3">
+                        <FaDatabase className="text-white" /> User Responsibility
+                     </h4>
+                     <p className="text-zinc-400 text-sm leading-relaxed">
+                        You are <strong className="text-white font-semibold">solely responsible</strong> for all data stored within your provisioned databases. Deploify provides the infrastructure but does not monitor, audit, or take ownership of the contents of your databases.
+                     </p>
+                  </div>
+                  <div className="bg-[#121214]/60 border border-white/10 p-6 rounded-2xl">
+                     <h4 className="text-lg font-bold text-white mb-3 flex items-center gap-3">
+                        <FaTimesCircle className="text-white" /> Prohibited Content
+                     </h4>
+                     <p className="text-zinc-400 text-sm leading-relaxed">
+                        You must <strong className="text-white font-semibold">not</strong> use Deploify Storage to store illegal content, intellectual property you do not have rights to, personally identifiable information in violation of applicable privacy laws, or any content that violates these Terms of Use.
+                     </p>
+                  </div>
+                  <div className="bg-[#121214]/60 border border-white/10 p-6 rounded-2xl">
+                     <h4 className="text-lg font-bold text-white mb-3 flex items-center gap-3">
+                        <FaCheckCircle className="text-white" /> Credential Security
+                     </h4>
+                     <p className="text-zinc-400 text-sm leading-relaxed">
+                        You are responsible for safeguarding your database connection URLs and credentials. Deploify encrypts credentials at rest, but you must ensure that connection strings are <strong className="text-white font-semibold">not exposed</strong> in public repositories, client-side code, or unsecured environments.
+                     </p>
+                  </div>
+                  <div className="bg-[#121214]/60 border border-white/10 p-6 rounded-2xl">
+                     <h4 className="text-lg font-bold text-white mb-3 flex items-center gap-3">
+                        <FaDoorOpen className="text-white" /> Deletion &amp; Data Loss
+                     </h4>
+                     <p className="text-zinc-400 text-sm leading-relaxed">
+                        Database deletion is <strong className="text-white font-semibold">permanent and irreversible</strong>. When you delete a database or your account, all associated data is destroyed. Deploify is not responsible for data loss resulting from user-initiated deletions.
+                     </p>
+                  </div>
+               </div>
+
+               <div className="bg-white/5 border border-white/10 p-5 rounded-xl text-zinc-300 text-sm font-medium">
+                  Databases are managed via Deploify Studio (studio.deploify.cloud). Deploify reserves the right to impose storage limits, usage quotas, or engine restrictions as the platform evolves.
+               </div>
+            </div>
+         )
+      },
+      {
          id: "availability",
-         title: "5. Service Availability",
+         title: "7. Service Availability",
          content: (
             <div className="space-y-4">
                <p className="text-zinc-300 text-lg leading-relaxed">
                   We strive to provide maximum uptime and reliable zero-downtime deployments. However, the platform is provided on an <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">&quot;as is&quot;</strong> and <strong className="text-white bg-white/10 px-2 py-0.5 rounded italic">&quot;as available&quot;</strong> basis.
                </p>
                <p className="text-zinc-400 leading-relaxed">
-                  We reserve the right to modify, suspend, or discontinue any part of the service at any time for maintenance, security upgrades, or operational reasons. We will always attempt to provide advance notice for scheduled maintenance windows.
+                  We reserve the right to modify, suspend, or discontinue any part of the service — including AI features, storage engines, and deployment pipelines — at any time for maintenance, security upgrades, or operational reasons. We will always attempt to provide advance notice for scheduled maintenance windows.
                </p>
             </div>
          )
       },
       {
          id: "liability",
-         title: "6. Limitation of Liability",
+         title: "8. Limitation of Liability",
          content: (
             <div className="bg-[#121214]/60 border border-white/10 p-6 rounded-2xl">
                <p className="text-zinc-300 mb-6 leading-relaxed">
@@ -157,11 +255,15 @@ export default function TermsOfUse() {
                   </li>
                   <li className="bg-white/5 p-4 rounded-xl text-sm text-zinc-300 border border-white/10 text-center flex flex-col items-center justify-center">
                      <span className="block text-2xl mb-2">🔓</span>
-                     Unauthorized access to your deployments or secrets.
+                     Unauthorized access to your deployments, databases, or secrets.
                   </li>
                   <li className="bg-white/5 p-4 rounded-xl text-sm text-zinc-300 border border-white/10 text-center flex flex-col items-center justify-center">
+                     <span className="block text-2xl mb-2">🤖</span>
+                     Actions taken based on AI-generated responses or guidance.
+                  </li>
+                  <li className="bg-white/5 p-4 rounded-xl text-sm text-zinc-300 border border-white/10 text-center flex flex-col items-center justify-center sm:col-span-3">
                      <span className="block text-2xl mb-2">🔌</span>
-                     Downtime due to external network failures.
+                     Downtime due to external network failures or third-party service interruptions.
                   </li>
                </ul>
             </div>
@@ -169,7 +271,7 @@ export default function TermsOfUse() {
       },
       {
          id: "termination",
-         title: "7. Termination",
+         title: "9. Termination",
          content: (
             <div className="flex flex-col md:flex-row items-center gap-6 bg-white/5 border border-white/10 p-6 rounded-2xl">
                <div className="w-16 h-16 shrink-0 bg-white/10 rounded-full flex items-center justify-center">
@@ -178,7 +280,7 @@ export default function TermsOfUse() {
                <div>
                   <h4 className="text-xl font-bold text-white mb-2">Leaving the Platform</h4>
                   <p className="text-zinc-400 leading-relaxed">
-                     You may terminate these Terms of Use at any time by securely deleting your account from the Deploify dashboard. Upon deletion, all of your associated repositories, environment variables, and active deployments will be <strong className="text-white">permanently wiped</strong> from our servers.
+                     You may terminate these Terms of Use at any time by securely deleting your account from the Deploify dashboard. Upon deletion, all of your associated repositories, environment variables, provisioned databases, AI conversation history, and active deployments will be <strong className="text-white">permanently wiped</strong> from our servers.
                   </p>
                </div>
             </div>
@@ -214,9 +316,21 @@ export default function TermsOfUse() {
                         <p className="text-zinc-400 text-lg md:text-xl max-w-2xl leading-relaxed">
                            The rules and guidelines that govern your use of the Deploify deployment engine and global edge network.
                         </p>
-                        <p className="text-zinc-500 text-sm mt-6 font-medium">
-                           Last updated: <span className="text-zinc-300">June 3, 2026</span>
-                        </p>
+                        <div className="flex flex-wrap items-center gap-4 mt-6">
+                           <p className="text-zinc-500 text-sm font-medium">
+                              Last updated: <span className="text-zinc-300">June 3, 2026</span>
+                           </p>
+                           <a
+                              href="/ai?prompt=Summarize Terms %26 Conditions"
+                              className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/30 rounded-full text-xs font-semibold text-white/80 hover:text-white transition-all duration-200 backdrop-blur-md"
+                              id="terms-ask-ai-summary"
+                           >
+                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 text-cyan-400">
+                                 <path d="M10 1a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 1zM5.05 3.05a.75.75 0 011.06 0l1.062 1.06A.75.75 0 116.11 5.173L5.05 4.11a.75.75 0 010-1.06zm9.9 0a.75.75 0 010 1.06l-1.06 1.062a.75.75 0 01-1.062-1.061l1.061-1.06a.75.75 0 011.06 0zM10 7a3 3 0 100 6 3 3 0 000-6zm-6.25 3a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5H3a.75.75 0 01.75.75zm14 0a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5H17a.75.75 0 01.75.75zm-11.89 4.828a.75.75 0 011.06 0l1.06 1.06a.75.75 0 01-1.06 1.061l-1.06-1.06a.75.75 0 010-1.06zm8.84 0a.75.75 0 010 1.06l-1.06 1.06a.75.75 0 11-1.061-1.06l1.06-1.06a.75.75 0 011.06 0z" />
+                              </svg>
+                              Ask AI for Summary
+                           </a>
+                        </div>
                      </div>
 
                      {/* Flat List of Sections */}

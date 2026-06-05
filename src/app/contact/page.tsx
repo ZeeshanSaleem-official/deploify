@@ -17,6 +17,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import { FaXTwitter } from "react-icons/fa6";
+import { sendContactEmail } from "@/app/actions/contact.action";
+import { toast } from "sonner";
 
 if (typeof window !== "undefined") {
    gsap.registerPlugin(ScrollTrigger);
@@ -25,6 +27,13 @@ if (typeof window !== "undefined") {
 export default function ContactPage() {
    const [isSubmitting, setIsSubmitting] = useState(false);
    const [isSubmitted, setIsSubmitted] = useState(false);
+   const [formData, setFormData] = useState({
+      firstName: "",
+      lastName: "",
+      email: "",
+      topic: "general",
+      message: "",
+   });
 
    const heroRef = useRef<HTMLDivElement>(null);
    const formRef = useRef<HTMLDivElement>(null);
@@ -56,18 +65,43 @@ export default function ContactPage() {
       return () => ctx.revert();
    }, []);
 
-   const handleSubmit = (e: React.FormEvent) => {
+   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      const { id, value } = e.target;
+      setFormData(prev => ({ ...prev, [id]: value }));
+   };
+
+   const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
       setIsSubmitting(true);
 
-      // Simulate API call
-      setTimeout(() => {
-         setIsSubmitting(false);
-         setIsSubmitted(true);
+      const payload = {
+         name: `${formData.firstName} ${formData.lastName}`.trim(),
+         email: formData.email,
+         topic: formData.topic,
+         message: formData.message,
+      };
 
-         // Reset after 3 seconds
-         setTimeout(() => setIsSubmitted(false), 3000);
-      }, 1500);
+      try {
+         const result = await sendContactEmail(payload);
+         if (result.success) {
+            setIsSubmitted(true);
+            toast.success(result.message);
+            setFormData({
+               firstName: "",
+               lastName: "",
+               email: "",
+               topic: "general",
+               message: "",
+            });
+            setTimeout(() => setIsSubmitted(false), 5000);
+         } else {
+            toast.error(result.message);
+         }
+      } catch {
+         toast.error("Failed to send message. Please try again.");
+      } finally {
+         setIsSubmitting(false);
+      }
    };
 
    return (
@@ -85,8 +119,8 @@ export default function ContactPage() {
             {/* Hero Section */}
             <div className="relative z-10 max-w-7xl mx-auto px-6 pt-32 pb-16" ref={heroRef}>
                <div className="text-center max-w-3xl mx-auto">
-                  <div className="hero-elem inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-purple-300 mb-8 backdrop-blur-md">
-                     <FaComments className="text-blue-400" />
+                  <div className="hero-elem inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-cyan-300 mb-8 backdrop-blur-md">
+                     <FaComments className="text-cyan-400" />
                      We&apos;re here to help
                   </div>
                   <h1 className="hero-elem text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
@@ -123,7 +157,7 @@ export default function ContactPage() {
                               <div>
                                  <h4 className="text-lg font-semibold text-white mb-1">Email Support</h4>
                                  <p className="text-neutral-400 text-sm mb-1">Our friendly team is here to help.</p>
-                                 <a href="mailto:support@deploify.com" className="text-neutral-300 hover:text-white transition-colors font-medium">support@deploify.cloud</a>
+                                 <a href="mailto:support@deploify.cloud" className="text-neutral-300 hover:text-white transition-colors font-medium">support@deploify.cloud</a>
                               </div>
                            </div>
 
@@ -155,20 +189,20 @@ export default function ContactPage() {
                         Follow us
                      </h4>
                      <div className="flex gap-8">
-                        <Link href="https://github.com/ixismail" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                        <Link href="https://github.com/ixismail" target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
                            <FaGithub size={30} />
                         </Link>
-                        <Link href="https://x.com/Ismail_x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                        <Link href="https://x.com/Ismail_x47" target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
                            <FaXTwitter size={30} />
                         </Link>
-                        <Link href="https://www.linkedin.com/in/ismail-x47" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
+                        <Link href="https://www.linkedin.com/in/ismail-x47" target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-white transition-all hover:scale-110">
                            <FaLinkedin size={30} />
                         </Link>
                      </div>
                   </div>
 
                   {/* Right Column: Contact Form */}
-                  <div ref={formRef} className="col-span-2 max-w-xl mx-auto">
+                  <div ref={formRef} className="col-span-2 max-w-xl mx-auto w-full">
                      <div className="relative p-px rounded-3xl bg-linear-to-b from-white/10 to-transparent">
                         <div className="relative border border-white/5 rounded-3xl p-8 md:p-10">
 
@@ -182,6 +216,8 @@ export default function ContactPage() {
                                     <input
                                        type="text"
                                        id="firstName"
+                                       value={formData.firstName}
+                                       onChange={handleChange}
                                        required
                                        className="input-primary"
                                        placeholder="John"
@@ -195,6 +231,8 @@ export default function ContactPage() {
                                     <input
                                        type="text"
                                        id="lastName"
+                                       value={formData.lastName}
+                                       onChange={handleChange}
                                        required
                                        className="input-primary"
                                        placeholder="Doe"
@@ -210,6 +248,8 @@ export default function ContactPage() {
                                  <input
                                     type="email"
                                     id="email"
+                                    value={formData.email}
+                                    onChange={handleChange}
                                     required
                                     className="input-primary"
                                     placeholder="john@company.com"
@@ -217,12 +257,14 @@ export default function ContactPage() {
                               </div>
 
                               <div className="space-y-1">
-                                 <label htmlFor="subject" className="text-sm text-gray-300 flex items-center gap-1.5">
+                                 <label htmlFor="topic" className="text-sm text-gray-300 flex items-center gap-1.5">
                                     <IoChatbubbleOutline size={16} aria-hidden="true" />
                                     <span>Subject <span className="text-red-500" aria-hidden="true">*</span></span>
                                  </label>
                                  <select
-                                    id="subject"
+                                    id="topic"
+                                    value={formData.topic}
+                                    onChange={handleChange}
                                     className="input-primary appearance-none cursor-pointer"
                                  >
                                     <option value="general" className="bg-[#121214]">General Inquiry</option>
@@ -239,6 +281,8 @@ export default function ContactPage() {
                                  </label>
                                  <textarea
                                     id="message"
+                                    value={formData.message}
+                                    onChange={handleChange}
                                     required
                                     rows={5}
                                     className="input-primary resize-none"
@@ -269,3 +313,4 @@ export default function ContactPage() {
       </div>
    );
 }
+
