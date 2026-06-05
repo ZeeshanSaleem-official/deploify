@@ -118,6 +118,16 @@ type DeploymentResponse struct {
 	ErrorMessage     string `json:"errorMessage,omitempty"`
 	DeploymentUrl    string `json:"deploymentUrl,omitempty"`
 	CreatedAt        string `json:"createdAt"`
-	StartedAt        string `json:"startedAt,omitempty"`
 	FinishedAt       string `json:"finishedAt,omitempty"`
+}
+
+type EnvVarResponse struct {
+	ID        string   `json:"id"`
+	ProjectId string   `json:"projectId"`
+	ServiceId string   `json:"serviceId"` // Empty if project-wide
+	Key       string   `json:"key"`
+	Value     string   `json:"value"` // Decrypted value or masked
+	IsSecret  bool     `json:"isSecret"`
+	Target    []string `json:"target"`
+	CreatedAt string   `json:"createdAt"`
 }

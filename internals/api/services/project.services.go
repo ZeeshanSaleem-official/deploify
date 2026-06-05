@@ -728,3 +728,107 @@ func generateSlug(name string) string {
 	suffix := uuid.New().String()[:8]
 	return fmt.Sprintf("%s-%s", slug, suffix)
 }
+
+// ── Environment Variables ──
+
+func (s *ProjectService) ListProjectEnvVars(ctx context.Context, userID, projectID string) ([]dtos.EnvVarResponse, error) {
+	var pgUserID, pgProjectID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil { return nil, apperr.NewBadRequest("Invalid user ID.") }
+	if err := pgProjectID.Scan(projectID); err != nil { return nil, apperr.NewBadRequest("Invalid project ID.") }
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil { return nil, apperr.NewNotFound("Project not found.") }
+	if project.UserId != pgUserID { return nil, apperr.NewForbidden("Permission denied.") }
+
+	envs, err := s.repo.ListEnvVarsByProjectId(ctx, pgProjectID)
+	if err != nil { return nil, apperr.NewInternal(err, "Failed to list env vars.") }
+
+	var res []dtos.EnvVarResponse
+	for _, e := range envs {
+		// Decrypt value
+		decrypted, err := crypto.Decrypt(e.EncryptedValue, s.envs.EncryptionKey)
+		val := decrypted
+		if err != nil { val = "Error decrypting value" }
+		if e.IsSecret { val = "********" } // Mask secret values for listing
+
+		serviceId := ""
+		if e.ServiceId.Valid { serviceId = e.ServiceId.String() }
+
+		res = append(res, dtos.EnvVarResponse{
+			ID:        e.ID.String(),
+			ProjectId: e.ProjectId.String(),
+			ServiceId: serviceId,
+			Key:       e.Key,
+			Value:     val,
+			IsSecret:  e.IsSecret,
+			Target:    e.Target,
+			CreatedAt: e.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+		})
+	}
+	return res, nil
+}
+
+func (s *ProjectService) CreateProjectEnvVar(ctx context.Context, userID, projectID string, req dtos.CreateEnvVarRequest) (*dtos.EnvVarResponse, error) {
+	var pgUserID, pgProjectID, pgServiceID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil { return nil, apperr.NewBadRequest("Invalid user ID.") }
+	if err := pgProjectID.Scan(projectID); err != nil { return nil, apperr.NewBadRequest("Invalid project ID.") }
+	if req.ServiceId != "" { pgServiceID.Scan(req.ServiceId) }
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil { return nil, apperr.NewNotFound("Project not found.") }
+	if project.UserId != pgUserID { return nil, apperr.NewForbidden("Permission denied.") }
+
+	encryptedValue, err := crypto.Encrypt(req.Value, s.envs.EncryptionKey)
+	if err != nil { return nil, apperr.NewInternal(err, "Failed to encrypt value.") }
+
+	target := req.Target
+	if len(target) == 0 { target = []string{"production"} }
+
+	e, err := s.repo.CreateEnvVar(ctx, repository.CreateEnvVarParams{
+		ProjectId:      pgProjectID,
+		ServiceId:      pgServiceID,
+		Key:            req.Key,
+		EncryptedValue: encryptedValue,
+		IsSecret:       req.IsSecret,
+		Target:         target,
+	})
+	if err != nil { return nil, apperr.NewInternal(err, "Failed to create env var.") }
+
+	serviceId := ""
+	if e.ServiceId.Valid { serviceId = e.ServiceId.String() }
+
+	val := req.Value
+	if req.IsSecret {
+		val = "********"
+	}
+
+	return &dtos.EnvVarResponse{
+		ID:        e.ID.String(),
+		ProjectId: e.ProjectId.String(),
+		ServiceId: serviceId,
+		Key:       e.Key,
+		Value:     val,
+		IsSecret:  e.IsSecret,
+		Target:    e.Target,
+		CreatedAt: e.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+	}, nil
+}
+
+func (s *ProjectService) DeleteProjectEnvVar(ctx context.Context, userID, projectID, envID string) error {
+	var pgUserID, pgProjectID, pgEnvID pgtype.UUID
+	if err := pgUserID.Scan(userID); err != nil { return apperr.NewBadRequest("Invalid user ID.") }
+	if err := pgProjectID.Scan(projectID); err != nil { return apperr.NewBadRequest("Invalid project ID.") }
+	if err := pgEnvID.Scan(envID); err != nil { return apperr.NewBadRequest("Invalid env ID.") }
+
+	// Fetch project to verify ownership
+	project, err := s.repo.GetProjectById(ctx, pgProjectID)
+	if err != nil { return apperr.NewNotFound("Project not found.") }
+	if project.UserId != pgUserID { return apperr.NewForbidden("Permission denied.") }
+
+	err = s.repo.DeleteEnvVar(ctx, pgEnvID)
+	if err != nil { return apperr.NewInternal(err, "Failed to delete env var.") }
+
+	return nil
+}

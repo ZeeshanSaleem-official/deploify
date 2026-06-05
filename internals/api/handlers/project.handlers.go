@@ -496,3 +496,77 @@ func (h *ProjectHandler) HandleServiceLogsSSE(w http.ResponseWriter, r *http.Req
 		}
 	}
 }
+
+// ── Environment Variables ──
+
+// HandleListEnvVars retrieves all environment variables for a project.
+// GET /api/v1/projects/{projectId}/envs
+func (h *ProjectHandler) HandleListEnvVars(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	result, err := h.service.ListProjectEnvVars(r.Context(), claims.UserID, projectID)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Environment variables retrieved successfully.", http.StatusOK, result)
+}
+
+// HandleCreateEnvVar creates a new environment variable.
+// POST /api/v1/projects/{projectId}/envs
+func (h *ProjectHandler) HandleCreateEnvVar(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	if projectID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID is required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	r.Body = http.MaxBytesReader(w, r.Body, config.MaxRequestBodySize)
+	var reqDto dtos.CreateEnvVarRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request payload."))
+		return
+	}
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest(err.Error()))
+		return
+	}
+
+	result, err := h.service.CreateProjectEnvVar(r.Context(), claims.UserID, projectID, reqDto)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Environment variable created successfully.", http.StatusCreated, result)
+}
+
+// HandleDeleteEnvVar deletes an environment variable.
+// DELETE /api/v1/projects/{projectId}/envs/{envId}
+func (h *ProjectHandler) HandleDeleteEnvVar(w http.ResponseWriter, r *http.Request) {
+	projectID := chi.URLParam(r, "projectId")
+	envID := chi.URLParam(r, "envId")
+	if projectID == "" || envID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Project ID and Env ID are required."))
+		return
+	}
+
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	err := h.service.DeleteProjectEnvVar(r.Context(), claims.UserID, projectID, envID)
+	if err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	res.JSON(w, "Environment variable deleted successfully.", http.StatusOK, nil)
+}

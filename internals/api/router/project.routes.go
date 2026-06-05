@@ -41,6 +41,11 @@ func ProjectRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 
 		// Toggle project favorite
 		r.Patch("/{projectId}/favorite", h.HandleToggleProjectFavorite)
+
+		// Environment Variables
+		r.Get("/{projectId}/envs", h.HandleListEnvVars)
+		r.Post("/{projectId}/envs", h.HandleCreateEnvVar)
+		r.Delete("/{projectId}/envs/{envId}", h.HandleDeleteEnvVar)
 	})
 
 	return r
