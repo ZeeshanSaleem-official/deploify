@@ -45,6 +45,7 @@ jobs:
             cat <<EOF > frontend.env
             NEXT_PUBLIC_BACKEND_URL=${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
             JWT_SECRET=${{ secrets.JWT_SECRET }}
+            NEXT_PUBLIC_GEMINI_API_KEY=${{ secrets.NEXT_PUBLIC_GEMINI_API_KEY }}
             EOF
             docker compose pull frontend
             docker compose up -d frontend
