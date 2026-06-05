@@ -2,9 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback, type FormEvent, type KeyboardEvent } from "react";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { FiSend, FiArrowLeft, FiTrash2, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
+import { FiSend, FiChevronDown, FiChevronRight, FiAlertCircle, FiClock, FiZap, FiSquare } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
-import Link from "next/link";
 import Header from "@/components/Header";
 
 /* ──────────────────────────── Types ──────────────────────────── */
@@ -807,11 +806,7 @@ export default function AIPage() {
         }
     };
 
-    const clearChat = () => {
-        setMessages([]);
-        setInput("");
-        setLastSwitchInfo(null);
-    };
+
 
     /* Get the latest active rate limit for the banner */
     const latestRateLimit = rateLimits.length > 0
