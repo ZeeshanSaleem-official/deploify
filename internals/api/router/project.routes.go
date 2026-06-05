@@ -61,6 +61,9 @@ func DeploymentRoutes(h *handlers.ProjectHandler, envs *env.Config) *chi.Mux {
 
 		// Get persisted logs for a completed deployment
 		r.Get("/{deploymentId}/logs", h.HandleGetDeploymentLogs)
+		
+		// SSE stream for real-time service logs
+		r.Get("/services/{serviceId}/logs/stream", h.HandleServiceLogsSSE)
 	})
 
 	return r

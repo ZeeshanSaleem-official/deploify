@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os/exec"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/ixismail/backend-deploify/internals/api/dtos"
@@ -393,4 +397,102 @@ func (h *ProjectHandler) HandleGetDeploymentLogs(w http.ResponseWriter, r *http.
 	}
 
 	res.JSON(w, "Deployment logs retrieved successfully.", http.StatusOK, result)
+}
+
+// HandleServiceLogsSSE streams real-time logs from a running service container via SSE.
+// GET /api/v1/services/{serviceId}/logs/stream
+func (h *ProjectHandler) HandleServiceLogsSSE(w http.ResponseWriter, r *http.Request) {
+	serviceID := chi.URLParam(r, "serviceId")
+	if serviceID == "" {
+		res.HandleAPIError(w, apperr.NewBadRequest("Service ID is required."))
+		return
+	}
+
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+
+	containerName := fmt.Sprintf("deploify-svc-%s", serviceID)
+	
+	// Create a channel for logs
+	logChan := make(chan string)
+
+	// Start docker logs
+	cmd := exec.CommandContext(ctx, "docker", "logs", "-f", "--tail", "100", containerName)
+	
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		res.HandleAPIError(w, apperr.NewInternal(err, "Failed to open log stream."))
+		return
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		res.HandleAPIError(w, apperr.NewInternal(err, "Failed to open log stream."))
+		return
+	}
+
+	if err := cmd.Start(); err != nil {
+		// Return immediate error if container doesn't exist or isn't running
+		res.HandleAPIError(w, apperr.NewInternal(err, "Failed to stream logs. Container might be stopped or missing."))
+		return
+	}
+
+	// Read from stdout
+	go func() {
+		scanner := bufio.NewScanner(stdout)
+		for scanner.Scan() {
+			select {
+			case <-ctx.Done():
+				return
+			case logChan <- scanner.Text():
+			}
+		}
+	}()
+
+	// Read from stderr
+	go func() {
+		scanner := bufio.NewScanner(stderr)
+		for scanner.Scan() {
+			select {
+			case <-ctx.Done():
+				return
+			case logChan <- scanner.Text():
+			}
+		}
+	}()
+
+	// Wait for process to exit
+	go func() {
+		cmd.Wait()
+		select {
+		case <-ctx.Done():
+		case logChan <- "--- LOG STREAM ENDED ---":
+		}
+	}()
+
+	// Set headers for SSE
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+
+	// Send an initial connected message
+	fmt.Fprintf(w, "data: %s\n\n", "Connected to log stream for "+containerName)
+	flusher.Flush()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case msg := <-logChan:
+			// Basic sanitization (replace newlines)
+			safeMsg := strings.ReplaceAll(msg, "\n", "")
+			fmt.Fprintf(w, "data: %s\n\n", safeMsg)
+			flusher.Flush()
+		}
+	}
 }
