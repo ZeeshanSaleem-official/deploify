@@ -307,6 +307,69 @@ func (s *OAuthService) FetchProviderRepos(ctx context.Context, currentUserId str
 	}
 }
 
+// GetProviderAccessToken retrieves the user's access token for a given provider, refreshing it if necessary.
+func (s *OAuthService) GetProviderAccessToken(ctx context.Context, currentUserId string, provider string) (string, error) {
+	var userID pgtype.UUID
+	if err := userID.Scan(currentUserId); err != nil {
+		return "", apperr.NewBadRequest("Invalid user ID")
+	}
+
+	oauthConn, err := s.repo.GetUserOAuthConnectionByUserId(ctx, repository.GetUserOAuthConnectionByUserIdParams{
+		UserId:   userID,
+		Provider: provider,
+	})
+	if err != nil {
+		return "", apperr.NewNotFound(fmt.Sprintf("%s account is not connected", provider))
+	}
+
+	oldToken := &oauth2.Token{
+		AccessToken:  oauthConn.ProviderAccessToken,
+		RefreshToken: oauthConn.ProviderRefreshToken.String,
+		TokenType:    "Bearer",
+	}
+	if oauthConn.ProviderAccessTokenExpiresAt.Valid {
+		oldToken.Expiry = oauthConn.ProviderAccessTokenExpiresAt.Time
+	}
+
+	var freshToken *oauth2.Token
+	var tokenErr error
+
+	switch provider {
+	case "github":
+		tokenSource := s.githubOauthConfig.TokenSource(ctx, oldToken)
+		freshToken, tokenErr = tokenSource.Token()
+	case "gitlab":
+		tokenSource := s.gitlabOauthConfig.TokenSource(ctx, oldToken)
+		freshToken, tokenErr = tokenSource.Token()
+	case "bitbucket":
+		tokenSource := s.bitbucketOauthConfig.TokenSource(ctx, oldToken)
+		freshToken, tokenErr = tokenSource.Token()
+	default:
+		return "", apperr.NewBadRequest("Unsupported provider: " + provider)
+	}
+
+	if tokenErr != nil {
+		return "", apperr.NewInternal(tokenErr, fmt.Sprintf("Failed to refresh %s access token. Please reconnect your account.", provider))
+	}
+
+	// If the token was refreshed, persist the new tokens in the database.
+	if freshToken.AccessToken != oauthConn.ProviderAccessToken {
+		var expiresAt pgtype.Timestamptz
+		if !freshToken.Expiry.IsZero() {
+			expiresAt = pgtype.Timestamptz{Time: freshToken.Expiry, Valid: true}
+		}
+		_, _ = s.repo.UpdateUserOAuthConnection(ctx, repository.UpdateUserOAuthConnectionParams{
+			ID:                           oauthConn.ID,
+			ProviderUsername:             oauthConn.ProviderUsername,
+			ProviderAccessToken:          freshToken.AccessToken,
+			ProviderRefreshToken:         pgtype.Text{String: freshToken.RefreshToken, Valid: freshToken.RefreshToken != ""},
+			ProviderAccessTokenExpiresAt: expiresAt,
+		})
+	}
+
+	return freshToken.AccessToken, nil
+}
+
 // FetchGitlabRepos retrieves the latest 5 GitLab repositories for the connected user.
 func (s *OAuthService) FetchGitlabRepos(ctx context.Context, currentUserId string) ([]dtos.GitRepositoryResponse, error) {
 	var userID pgtype.UUID

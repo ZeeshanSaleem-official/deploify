@@ -47,7 +47,9 @@ func (h *ProjectHandler) HandleAnalyzeRepo(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	result, err := h.service.AnalyzeRepo(r.Context(), reqDto)
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
+
+	result, err := h.service.AnalyzeRepo(r.Context(), claims.UserID, reqDto)
 	if err != nil {
 		res.HandleAPIError(w, err)
 		return

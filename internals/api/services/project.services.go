@@ -19,29 +19,63 @@ import (
 
 // ProjectService handles business logic for projects, services, and deployments.
 type ProjectService struct {
-	repo     *repository.Queries
-	analyzer *analyzer.Analyzer
-	engine   *deployer.Engine
-	envs     *env.Config
+	repo         *repository.Queries
+	analyzer     *analyzer.Analyzer
+	engine       *deployer.Engine
+	envs         *env.Config
+	oauthService *OAuthService
 }
 
 // NewProjectService creates a new ProjectService.
-func NewProjectService(repo *repository.Queries, engine *deployer.Engine, envs *env.Config) *ProjectService {
+func NewProjectService(repo *repository.Queries, engine *deployer.Engine, envs *env.Config, oauthService *OAuthService) *ProjectService {
 	return &ProjectService{
-		repo:     repo,
-		analyzer: analyzer.NewAnalyzer(""),
-		engine:   engine,
-		envs:     envs,
+		repo:         repo,
+		analyzer:     analyzer.NewAnalyzer(""),
+		engine:       engine,
+		envs:         envs,
+		oauthService: oauthService,
 	}
 }
 
 // AnalyzeRepo clones and analyzes a git repository to detect its structure.
-func (s *ProjectService) AnalyzeRepo(ctx context.Context, req dtos.AnalyzeRepoRequest) (*dtos.AnalyzeRepoResponse, error) {
+func (s *ProjectService) AnalyzeRepo(ctx context.Context, userID string, req dtos.AnalyzeRepoRequest) (*dtos.AnalyzeRepoResponse, error) {
 	// Sanitize URL
 	req.GitRepoUrl = strings.TrimSpace(req.GitRepoUrl)
 
+	// Determine provider from URL
+	var provider string
+	if strings.Contains(req.GitRepoUrl, "github.com") {
+		provider = "github"
+	} else if strings.Contains(req.GitRepoUrl, "gitlab.com") {
+		provider = "gitlab"
+	} else if strings.Contains(req.GitRepoUrl, "bitbucket.org") {
+		provider = "bitbucket"
+	}
+
+	authRepoUrl := req.GitRepoUrl
+	// If it's a supported provider, try to fetch the user's token
+	if provider != "" {
+		token, err := s.oauthService.GetProviderAccessToken(ctx, userID, provider)
+		if err == nil && token != "" {
+			// Embed token into URL
+			// e.g., https://github.com/user/repo -> https://oauth2:<token>@github.com/user/repo
+			parts := strings.SplitN(req.GitRepoUrl, "://", 2)
+			if len(parts) == 2 {
+				scheme := parts[0]
+				rest := parts[1]
+				if provider == "github" || provider == "gitlab" {
+					authRepoUrl = fmt.Sprintf("%s://oauth2:%s@%s", scheme, token, rest)
+				} else if provider == "bitbucket" {
+					authRepoUrl = fmt.Sprintf("%s://x-token-auth:%s@%s", scheme, token, rest)
+				}
+			}
+		} else {
+			log.Printf("INFO: Could not fetch access token for provider %s: %v", provider, err)
+		}
+	}
+
 	// Analyze the repository
-	result, err := s.analyzer.Analyze(req.GitRepoUrl)
+	result, err := s.analyzer.Analyze(authRepoUrl)
 	if err != nil {
 		log.Printf("ERROR: Failed to analyze repo %s: %v", req.GitRepoUrl, err)
 		return nil, apperr.NewBadRequest("Failed to clone repository. Please check the URL and try again.")
@@ -64,6 +98,37 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 
 	// Generate a unique slug for the project
 	slug := generateSlug(req.Name)
+
+	// Determine provider and get token
+	var provider = req.GitProvider
+	if provider == "" {
+		if strings.Contains(req.GitRepoUrl, "github.com") {
+			provider = "github"
+		} else if strings.Contains(req.GitRepoUrl, "gitlab.com") {
+			provider = "gitlab"
+		} else if strings.Contains(req.GitRepoUrl, "bitbucket.org") {
+			provider = "bitbucket"
+		}
+	}
+
+	authRepoUrl := req.GitRepoUrl
+	if provider != "" {
+		token, err := s.oauthService.GetProviderAccessToken(ctx, userID, provider)
+		if err == nil && token != "" {
+			parts := strings.SplitN(req.GitRepoUrl, "://", 2)
+			if len(parts) == 2 {
+				scheme := parts[0]
+				rest := parts[1]
+				if provider == "github" || provider == "gitlab" {
+					authRepoUrl = fmt.Sprintf("%s://oauth2:%s@%s", scheme, token, rest)
+				} else if provider == "bitbucket" {
+					authRepoUrl = fmt.Sprintf("%s://x-token-auth:%s@%s", scheme, token, rest)
+				}
+			}
+		} else {
+			log.Printf("INFO: Could not fetch access token for provider %s: %v", provider, err)
+		}
+	}
 
 	// Create the project
 	project, err := s.repo.CreateProject(ctx, repository.CreateProjectParams{
@@ -183,7 +248,7 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		s.engine.Deploy(deployer.DeployConfig{
 			DeploymentID:    dep.ID.String(),
 			ServiceID:       svc.ID.String(),
-			GitRepoUrl:      req.GitRepoUrl,
+			GitRepoUrl:      authRepoUrl,
 			GitBranch:       req.GitBranch,
 			RootDirectory:   svcReq.RootDirectory,
 			ServiceType:     svcReq.ServiceType,

@@ -46,7 +46,7 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	// Deployment Engine (shared, thread-safe)
 	engine := deployer.NewEngine(repo)
 
-	projectService := services.NewProjectService(repo, engine, envs)
+	projectService := services.NewProjectService(repo, engine, envs, oauthService)
 	projectHandler := handlers.NewProjectHandler(projectService)
 
 	r.Route("/api/v1", func(r chi.Router) {
