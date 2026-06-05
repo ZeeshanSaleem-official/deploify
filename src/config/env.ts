@@ -8,5 +8,6 @@ function requireEnv(value: string | undefined, key: string): string {
 }
 
 export const env = {
-    NEXT_PUBLIC_BACKEND_URL: requireEnv(process.env.NEXT_PUBLIC_BACKEND_URL, "NEXT_PUBLIC_BACKEND_URL"),
+    NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000",
+    NEXT_PUBLIC_GEMINI_API_KEY: requireEnv(process.env.NEXT_PUBLIC_GEMINI_API_KEY, "NEXT_PUBLIC_GEMINI_API_KEY"),
 };

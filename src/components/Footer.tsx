@@ -12,15 +12,11 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
 
           <div className="col-span-1 md:col-span-2 lg:col-span-2">
-
-            <Image
-              src="/logo.svg"
-              alt="Logo"
-              width={170}
-              height={100}
-            />
-
-            <p className="text-neutral-400 text-sm leading-relaxed mt-4 mb-8 max-w-sm">
+            <div className="flex items-center gap-3 mb-6">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="Deploify Logo" className="h-10 w-auto" />
+            </div>
+            <p className="text-gray-400 text-sm leading-relaxed mb-8 max-w-sm">
               The ultimate multi-tenant deployment engine. Ship faster with zero configuration, absolute isolation, and global scale straight from your Git repository.
             </p>
             <div className="flex gap-5">
