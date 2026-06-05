@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export async function updateProjectName(projectId: string, newName: string) {
    const cookieStore = await cookies();
@@ -232,4 +232,107 @@ export async function deleteProjectEnvVar(projectId: string, envId: string) {
    } catch {
       return { error: "Network error" };
    }
+}
+
+// ── Custom Domains ──
+
+export async function getServiceDomains(serviceId: string) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("session")?.value;
+    if (!token) return { error: "Unauthorized" };
+
+    try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains`, {
+            headers: {
+                "Cookie": `session=${token}`
+            },
+            next: { tags: [`service-domains-${serviceId}`] },
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            return { error: data.error || "Failed to fetch domains" };
+        }
+
+        return { success: true, domains: data.domains || [] };
+    } catch {
+        return { error: "Failed to fetch domains", domains: [] };
+    }
+}
+
+export async function addServiceDomain(serviceId: string, payload: { domain: string, isWwwRedirect: boolean }) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("session")?.value;
+    if (!token) return { error: "Unauthorized" };
+
+    try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Cookie": `session=${token}`
+            },
+            body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            return { error: data.error || "Failed to add domain" };
+        }
+
+        revalidateTag(`service-domains-${serviceId}`);
+        return { success: true, domain: data.domain };
+    } catch {
+        return { error: "Failed to add domain" };
+    }
+}
+
+export async function verifyServiceDomain(serviceId: string, domainId: string) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("session")?.value;
+    if (!token) return { error: "Unauthorized" };
+
+    try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains/${domainId}/verify`, {
+            method: "POST",
+            headers: {
+                "Cookie": `session=${token}`
+            },
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            return { error: data.error || "Failed to verify domain" };
+        }
+
+        revalidateTag(`service-domains-${serviceId}`);
+        return { success: true, domain: data.domain };
+    } catch {
+        return { error: "Failed to verify domain" };
+    }
+}
+
+export async function deleteServiceDomain(serviceId: string, domainId: string) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("session")?.value;
+    if (!token) return { error: "Unauthorized" };
+
+    try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains/${domainId}`, {
+            method: "DELETE",
+            headers: {
+                "Cookie": `session=${token}`
+            },
+        });
+
+        if (!res.ok) {
+            const data = await res.json();
+            return { error: data.error || "Failed to delete domain" };
+        }
+
+        revalidateTag(`service-domains-${serviceId}`);
+        return { success: true };
+    } catch {
+        return { error: "Failed to delete domain" };
+    }
 }

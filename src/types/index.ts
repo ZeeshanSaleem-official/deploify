@@ -57,6 +57,7 @@ export interface Service {
    startCommand: string;
    outputDirectory: string;
    port: number;
+   defaultSubdomain: string;
 }
 
 export interface AnalysisResult {

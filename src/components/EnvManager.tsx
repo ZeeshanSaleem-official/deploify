@@ -5,7 +5,6 @@ import { FiTrash2, FiPlus, FiChevronDown, FiEye, FiEyeOff } from "react-icons/fi
 import { EnvVar } from "@/types";
 import { createProjectEnvVar, deleteProjectEnvVar } from "@/actions/project.actions";
 import { useRouter } from "next/navigation";
-import { SiVercel } from "react-icons/si";
 
 interface EnvManagerProps {
    projectId: string;
