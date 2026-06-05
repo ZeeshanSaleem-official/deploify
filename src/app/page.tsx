@@ -4,9 +4,8 @@ import EarthSection from "@/components/EarthSection";
 import BrandBanner from "@/components/BrandBanner";
 import StackSupportGrid from "@/components/StackSupportGrid";
 import ShipFlow from "@/components/ShipFlow";
-import ArchitectureMap from "@/components/ArchitectureMap";
 import ScrollJourney from "@/components/ScrollJourney";
-import EngineRoom from "@/components/EngineRoom";
+import DatabaseProvisioningSection from "@/components/DatabaseProvisioningSection";
 import Footer from "@/components/Footer";
 
 export default function Home() {
@@ -22,12 +21,11 @@ export default function Home() {
             <Hero />
             <EarthSection />
             <StackSupportGrid />
-            <EngineRoom />
             <ShipFlow />
+            <DatabaseProvisioningSection />
             <ScrollJourney />
-            <ArchitectureMap />
             <BrandBanner />
             <Footer />
         </div>
     );
-}
+}

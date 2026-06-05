@@ -1,11 +1,10 @@
 import Link from "next/link";
 
-/** Centralized navigation config — single source of truth for all header links */
 const NAV_LINKS = [
     { href: "/features", label: "Features" },
-    { href: "/company", label: "Company" },
-    { href: "/resources", label: "Resources" },
-    { href: "/help", label: "Help" },
+    { href: "/about", label: "About" },
+    { href: "/contact", label: "Contact" },
+    { href: "/blogs", label: "Blogs" },
     { href: "/docs", label: "Docs" },
     { href: "/ai", label: "AI" },
     { href: "/pricing", label: "Pricing" },

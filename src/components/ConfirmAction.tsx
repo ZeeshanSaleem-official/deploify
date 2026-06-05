@@ -55,13 +55,7 @@ const iconMap: Record<ConfirmVariant, React.FC> = {
    info: InfoIcon,
 };
 
-const CloseIcon = memo(function CloseIcon() {
-   return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
-         <path strokeLinecap="round" d="M18 6L6 18M6 6l12 12" />
-      </svg>
-   );
-});
+
 
 // main component
 export default function ConfirmAction() {
@@ -96,7 +90,7 @@ export default function ConfirmAction() {
          await confirmActionData.onConfirm?.();
          close();
       });
-   }, [confirmActionData.onConfirm, close]);
+   }, [confirmActionData, close]);
 
    /* keyboard: Escape to close */
    useEffect(() => {

@@ -238,11 +238,14 @@ export default function AccountSettingsPage() {
                         className="w-16 h-16 rounded-full border border-white/20 bg-[#111] hover:bg-[#222] transition-colors flex items-center justify-center text-white text-xl font-bold overflow-hidden cursor-pointer shrink-0 group relative disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {avatarPreview || (user?.avatarUrl?.Valid && user?.avatarUrl?.String) ? (
-                            <img
-                                src={avatarPreview || user?.avatarUrl?.String}
-                                alt="Avatar"
-                                className="w-full h-full object-cover"
-                            />
+                            <>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src={avatarPreview || user?.avatarUrl?.String}
+                                    alt="Avatar"
+                                    className="w-full h-full object-cover"
+                                />
+                            </>
                         ) : (
                             <span>{user?.fullName?.charAt(0)?.toUpperCase() || "?"}</span>
                         )}

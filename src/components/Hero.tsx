@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Terminal from "@/components/Terminal";
+import { FaGithub, FaArrowRight } from "react-icons/fa";
 
 export default function Hero() {
     return (
@@ -8,33 +9,16 @@ export default function Hero() {
             aria-labelledby="hero-heading"
         >
             <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-center">
-                {/* ── Left column: Copy ───────────────────────── */}
                 <div className="flex flex-1 flex-col items-start">
-                    {/* ── Announcement pill ──────────────────── */}
                     <Link
                         href="/login"
                         className="group mb-8 inline-flex items-center gap-1.5 rounded-full border border-white/8 bg-white/4 px-4 py-1.5 text-[13px] font-medium text-neutral-300 backdrop-blur-sm transition-all duration-300 hover:border-white/15 hover:bg-white/7 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25"
                     >
+                        <FaGithub className="text-base" />
                         login with github
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            className="transition-transform duration-200 group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M6.5 3.5L11 8L6.5 12.5"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
+                        <FaArrowRight className="text-[10px] ml-1 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Link>
 
-                    {/* ── Heading ─────────────────────────────── */}
                     <h1
                         id="hero-heading"
                         style={{ fontFamily: "var(--font-serif), serif" }}
@@ -45,14 +29,12 @@ export default function Hero() {
                         <span className="italic">lightning</span> speed
                     </h1>
 
-                    {/* ── Sub-heading ─────────────────────────── */}
                     <p className="mt-6 max-w-lg text-base leading-relaxed text-neutral-400 sm:mt-8 sm:text-[17px]">
                         The fastest way to ship your apps to production.
                         <br className="hidden sm:block" />
                         Deploy frontend and backend services at scale.
                     </p>
 
-                    {/* ── CTA buttons ─────────────────────────── */}
                     <div className="mt-10 flex items-center gap-5 sm:mt-12">
                         <Link
                             href="/register"

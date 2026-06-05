@@ -9,14 +9,11 @@ import {
 
 import Link from "next/link";
 import Image from "next/image";
-
-interface User {
-    fullName: string;
-    email: string;
-    avatarUrl?: string;
-}
+import { User } from "@/types";
+import { useFeedbackStore } from "@/zustand/feedback.store";
 
 export default function UserDropdown({ user }: { user?: User }) {
+    const { openFeedback } = useFeedbackStore();
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
@@ -76,22 +73,23 @@ export default function UserDropdown({ user }: { user?: User }) {
                             <p className="text-white font-semibold text-[15px] truncate">{user?.fullName || 'User'}</p>
                             <p className="text-white/50 text-[13px] truncate">{user?.email || 'user@example.com'}</p>
                         </div>
-                        <Link href="/settings/account" className="text-white/50 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
+                        <Link href="/dashboard/settings/account" className="text-white/50 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
                             <FiSettings className="text-lg" />
                         </Link>
                     </div>
 
                     {/* Menu Items */}
                     <div className="py-2">
-                        <MenuItem icon={<FiSmile />} label="Feedback" />
+                        <MenuButton icon={<FiSmile />} label="Feedback" onClick={() => { openFeedback(); setIsOpen(false); }} />
 
-                        <MenuItem icon={<FiHome />} label="Home Page" />
-                        <MenuItem icon={<FiLifeBuoy />} label="Help" />
-                        <MenuItem icon={<FiBook />} label="Docs" />
+                        <MenuItem icon={<FiHome />} label="Home Page" href="/" />
+                        <MenuItem icon={<FiLifeBuoy />} label="About" href="/about" />
+                        <MenuItem icon={<FiLifeBuoy />} label="Contact" href="/contact" />
+                        <MenuItem icon={<FiBook />} label="Docs" href="/docs" />
 
                         <div className="h-px bg-white/10 mt-3 mb-1 mx-4"></div>
 
-                        <MenuItem icon={<FiLogOut />} label="Log Out" onClick={handleLogout} />
+                        <MenuButton icon={<FiLogOut />} label="Log Out" onClick={handleLogout} />
 
                         <div className="h-px bg-white/10 mb-3 mt-1 mx-4"></div>
 
@@ -109,7 +107,18 @@ export default function UserDropdown({ user }: { user?: User }) {
     );
 }
 
-function MenuItem({ icon, label, onClick }: { icon: React.ReactNode, label: string, onClick?: () => void }) {
+function MenuItem({ icon, label, href }: { icon: React.ReactNode, label: string, href: string }) {
+    return (
+        <Link href={href}
+            className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group"
+        >
+            <span className="text-sm font-medium text-white/90">{label}</span>
+            <span className="text-white/40 group-hover:text-white/80 transition-colors">{icon}</span>
+        </Link>
+    );
+}
+
+function MenuButton({ icon, label, onClick }: { icon: React.ReactNode, label: string, onClick?: () => void }) {
     return (
         <div
             className="flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors cursor-pointer group"

@@ -8,6 +8,7 @@ export default function AuthHeader() {
             className=""
             aria-label="Deploify — Go to homepage"
          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="Deploify Logo" className="h-10" />
          </Link>
          <Link

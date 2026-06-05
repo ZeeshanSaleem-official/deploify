@@ -1,223 +1,347 @@
-import Link from 'next/link';
-import { FiArrowLeft, FiSettings, FiChevronDown, FiInfo, FiPlus, FiGitBranch } from 'react-icons/fi';
-import { SiGithub, SiNextdotjs } from 'react-icons/si';
+"use client";
 
-export default function NewProjectPage() {
+import { useState, useEffect, Suspense, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from 'next/link';
+import { FiArrowLeft, FiChevronDown, FiGitBranch, FiLoader } from 'react-icons/fi';
+import { SiGithub } from 'react-icons/si';
+import EnvironmentVariables, { EnvVar } from "@/components/EnvironmentVariables";
+import BuildSettings from "@/components/BuildSettings";
+import UserDropdown from "@/components/UserDropdown";
+import { Service, AnalysisResult, DeploymentLog } from "@/types";
+import { getRepoDisplayName } from "@/lib/utils";
+import { getFrameworkIcon, getFrameworkName } from "@/lib/framework-utils";
+
+function NewProjectFormInner() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const initialUrl = searchParams.get("url") || "";
+
+    const [url] = useState(initialUrl);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [analysisError, setAnalysisError] = useState("");
+    const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+
+    const [projectName, setProjectName] = useState("");
+    const [isDeploying, setIsDeploying] = useState(false);
+    const [envVars, setEnvVars] = useState<EnvVar[]>([{ key: "", value: "", isSecret: true }]);
+
+    const [activeDeploymentId, setActiveDeploymentId] = useState<string | null>(null);
+    const [deploymentLogs, setDeploymentLogs] = useState<DeploymentLog[]>([]);
+    const logsEndRef = useRef<HTMLDivElement>(null);
+
+    // Auto-scroll logs
+    useEffect(() => {
+        const crr = logsEndRef.current;
+        if (crr) { crr.scrollIntoView({ behavior: "smooth" }); }
+    }, [deploymentLogs]);
+
+    useEffect(() => {
+        if (!activeDeploymentId) return;
+
+        const eventSource = new EventSource(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/deployments/${activeDeploymentId}/stream`, { withCredentials: true });
+
+        eventSource.onmessage = (event) => {
+            try {
+                const parsed = JSON.parse(event.data);
+                if (parsed.type === "log") {
+                    setDeploymentLogs(prev => [...prev, { message: parsed.data.message, level: parsed.data.level, timestamp: parsed.data.timestamp }]);
+                } else if (parsed.type === "done") {
+                    setIsDeploying(false);
+                    setTimeout(() => {
+                        router.push(`/dashboard/deployments/${activeDeploymentId}`);
+                    }, 2000);
+                }
+            } catch (e) {
+                console.error("Failed to parse SSE message", e);
+            }
+        };
+
+        eventSource.onerror = (err) => {
+            console.error("SSE Error:", err);
+            eventSource.close();
+        };
+
+        return () => { eventSource.close(); };
+    }, [activeDeploymentId, router]);
+
+    useEffect(() => {
+        if (initialUrl) { handleAnalyze(initialUrl); }
+    }, [initialUrl]);
+
+    const handleAnalyze = async (repoUrl: string) => {
+        if (!repoUrl) return;
+
+        setIsAnalyzing(true);
+        setAnalysisError("");
+        setAnalysis(null);
+
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/analyze`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ gitRepoUrl: repoUrl }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || "Failed to analyze repository");
+            }
+
+            setAnalysis(data.data);
+            setProjectName(data.data.repoName);
+
+        } catch (err) {
+            if (err instanceof Error) {
+                setAnalysisError(err.message);
+            } else {
+                setAnalysisError("An unknown error occurred");
+            }
+        } finally {
+            setIsAnalyzing(false);
+        }
+    };
+
+    const handleDeploy = async () => {
+        if (!analysis) return;
+
+        setIsDeploying(true);
+
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    name: projectName,
+                    gitRepoUrl: url,
+                    gitBranch: analysis.gitBranch,
+                    isMonorepo: analysis.isMonorepo,
+                    cloneDir: analysis.cloneDir,
+                    services: analysis.services.map(s => ({
+                        name: s.name || `${projectName}-service`,
+                        rootDirectory: s.rootDirectory,
+                        serviceType: s.serviceType,
+                        framework: s.framework,
+                        runtime: s.runtime,
+                        runtimeVersion: s.runtimeVersion,
+                        installCommand: s.installCommand,
+                        buildCommand: s.buildCommand,
+                        startCommand: s.startCommand,
+                        outputDirectory: s.outputDirectory,
+                        port: Number(s.port) || 3000,
+                    })),
+                    envVars: envVars
+                        .filter((v) => v.key.trim() !== "" && v.value.trim() !== "")
+                        .map((v) => ({
+                            key: v.key.trim(),
+                            value: v.value.trim(),
+                            isSecret: v.isSecret !== false,
+                            serviceId: "",
+                            target: ["production", "preview", "development"],
+                        })),
+                }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || "Failed to create project");
+            }
+
+            if (data.data.services && data.data.services.length > 0) {
+                const deploymentId = data.data.services[0].deploymentId;
+                setActiveDeploymentId(deploymentId);
+                // The useEffect will catch this and start streaming logs
+            } else {
+                router.push("/dashboard");
+            }
+
+        } catch (err) {
+            if (err instanceof Error) {
+                alert(err.message);
+            } else {
+                alert("An unknown error occurred");
+            }
+            setIsDeploying(false);
+        }
+    };
+
+    const updateService = (index: number, field: keyof Service, value: string | number) => {
+        if (!analysis) return;
+        const newServices = [...analysis.services];
+        newServices[index] = { ...newServices[index], [field]: value };
+        setAnalysis({ ...analysis, services: newServices });
+    };
+
     return (
         <div className="min-h-screen bg-[#000000] text-white font-sans selection:bg-white/30">
             {/* Top Header */}
             <header className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#000000]">
-                <div className="flex-1 flex items-center">
-                    <Link href="/dashboard" className="flex items-center text-[13px] text-[#A1A1A1] hover:text-white transition-colors">
-                        <FiArrowLeft className="mr-2 w-4 h-4" /> Back
-                    </Link>
-                </div>
-                <div className="flex-1 flex justify-center">
-                    <span className="font-semibold text-[14px]">New Project</span>
-                </div>
-                <div className="flex-1 flex justify-end items-center gap-5">
-                    <button className="text-[#A1A1A1] hover:text-white transition-colors">
-                        <FiSettings className="w-4 h-4" />
-                    </button>
-                    <div className="w-7 h-7 rounded-full bg-linear-to-br from-green-400 to-green-600 border border-white/10 shadow-sm cursor-pointer hover:ring-2 hover:ring-white/20 transition-all"></div>
-                </div>
+                <Link href="/dashboard" className="flex items-center text-[13px] text-[#A1A1A1] hover:text-white transition-colors">
+                    <FiArrowLeft className="mr-2 w-4 h-4" /> Back
+                </Link>
+                <span className="font-semibold text-[14px]">New Project</span>
+                <UserDropdown />
             </header>
 
             {/* Main Content */}
             <main className="max-w-[760px] mx-auto pt-14 pb-24 px-6">
-                {/* Project Setup Card */}
-                <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-8 mb-8 shadow-2xl">
-                    <h1 className="text-[24px] font-bold tracking-tight mb-8">New Project</h1>
 
-                    {/* Importing from GitHub block */}
-                    <div className="mb-8">
-                        <div className="text-[13px] text-[#A1A1A1] mb-2 font-medium">Importing from GitHub</div>
-                        <div className="flex items-center px-4 py-3.5 bg-[#111111] border border-white/5 rounded-lg">
-                            <SiGithub className="w-5 h-5 mr-3 text-white" />
-                            <span className="text-[14px] font-medium mr-4">ixismail/nextjs-boilerplate</span>
-                            <div className="flex items-center text-[13px] text-[#A1A1A1] font-mono bg-[#222222] px-2 py-0.5 rounded border border-white/5">
-                                <FiGitBranch className="mr-1.5 w-3.5 h-3.5" /> main
-                            </div>
+                {isAnalyzing ? (
+                    <div className="flex flex-col items-center justify-center p-12 bg-[#0A0A0A] border border-white/10 rounded-xl space-y-4 shadow-2xl">
+                        <div className="w-12 h-12 relative">
+                            <div className="absolute inset-0 border-4 border-white/10 rounded-full"></div>
+                            <div className="absolute inset-0 border-4 border-white rounded-full border-t-transparent animate-spin"></div>
                         </div>
+                        <h3 className="text-lg font-medium text-white">Analyzing Repository Structure</h3>
+                        <p className="text-sm text-white/50 text-center max-w-md">
+                            We&apos;re cloning your repository to detect the frameworks, runtimes, and monorepo structure automatically.
+                        </p>
                     </div>
-
-                    <div className="w-full h-px bg-white/5 mb-8"></div>
-
-                    <p className="text-[14px] text-[#A1A1A1] mb-6">
-                        Choose where you want to create the project and give it a name.
-                    </p>
-
-                    {/* Vercel Team & Project Name */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div>
-                            <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Vercel Team</label>
-                            <button className="w-full flex items-center justify-between px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] transition-colors group">
-                                <div className="flex items-center overflow-hidden">
-                                    <div className="w-[18px] h-[18px] rounded-full bg-linear-to-br from-orange-500 to-amber-600 mr-2.5 shrink-0"></div>
-                                    <span className="truncate text-white">Muhammad Ismail&apos;s pro...</span>
-                                    <span className="ml-2 px-1.5 py-0.5 bg-white/10 rounded-sm text-[11px] font-medium text-white/80 shrink-0">Hobby</span>
-                                </div>
-                                <FiChevronDown className="text-[#A1A1A1] ml-2 shrink-0 group-hover:text-white transition-colors" />
-                            </button>
-                        </div>
-                        <div>
-                            <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Project Name</label>
-                            <input
-                                type="text"
-                                defaultValue="nextjs-boilerplate"
-                                className="w-full px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] text-white focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-all"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Application Preset */}
-                    <div className="mb-6">
-                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Application Preset</label>
-                        <button className="w-full flex items-center justify-between px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] transition-colors group">
-                            <div className="flex items-center text-white">
-                                <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center mr-2.5">
-                                    <SiNextdotjs className="w-3.5 h-3.5 text-black" />
-                                </div>
-                                <span>Next.js</span>
-                            </div>
-                            <FiChevronDown className="text-[#A1A1A1] group-hover:text-white transition-colors" />
+                ) : analysisError ? (
+                    <div className="p-8 bg-[#0A0A0A] border border-red-500/30 rounded-xl shadow-2xl text-center">
+                        <h3 className="text-lg font-medium text-red-400 mb-2">Analysis Failed</h3>
+                        <p className="text-sm text-white/60 mb-6">{analysisError}</p>
+                        <button
+                            onClick={() => router.push('/dashboard')}
+                            className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-sm transition-colors"
+                        >
+                            Go Back
                         </button>
                     </div>
+                ) : analysis ? (
+                    <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-8 mb-8 shadow-2xl">
 
-                    {/* Root Directory */}
-                    <div className="mb-8">
-                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Root Directory</label>
-                        <div className="relative">
-                            <input
-                                type="text"
-                                defaultValue="./"
-                                disabled
-                                className="w-full px-3 py-2.5 bg-[#111111] border border-white/10 rounded-md text-[14px] text-[#A1A1A1] cursor-not-allowed focus:outline-none"
-                            />
-                            <button className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#222222] border border-white/5 rounded text-[13px] font-medium hover:bg-[#2A2A2A] transition-colors text-white">
-                                Edit
-                            </button>
+                        {/* Importing from GitHub block */}
+                        <div className="mb-8">
+                            <div className="text-[13px] text-[#A1A1A1] mb-2 font-medium">Importing from Git</div>
+                            <div className="flex items-center px-4 py-3.5 bg-[#111111] border border-white/5 rounded-lg">
+                                <SiGithub className="w-5 h-5 mr-3 text-white" />
+                                <span className="text-[14px] font-medium mr-4 truncate">{getRepoDisplayName(url)}</span>
+                                <div className="flex items-center text-[13px] text-[#A1A1A1] font-mono bg-[#222222] px-2 py-0.5 rounded border border-white/5">
+                                    <FiGitBranch className="mr-1.5 w-3.5 h-3.5" /> {analysis.gitBranch}
+                                </div>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Build and Output Settings */}
-                    <div className="border border-white/10 rounded-lg mb-6 overflow-hidden bg-[#000000]">
-                        <button className="w-full flex items-center px-4 py-3.5 bg-transparent hover:bg-white/2 transition-colors border-b border-white/10">
-                            <FiChevronDown className="text-[#A1A1A1] mr-3 w-4 h-4" />
-                            <span className="text-[14px] font-medium text-white">Build and Output Settings</span>
+                        <div className="w-full h-px bg-white/5 mb-8"></div>
+
+                        <p className="text-[14px] text-[#A1A1A1] mb-6">
+                            Choose where you want to create the project and give it a name.
+                        </p>
+
+                        {/* Vercel Team & Project Name */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Project Name</label>
+                                <input
+                                    type="text"
+                                    value={projectName}
+                                    onChange={(e) => setProjectName(e.target.value)}
+                                    className="w-full px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] text-white focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-all"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Iterate over detected services */}
+                        {analysis.services.map((svc, i) => (
+                            <div key={i} className="mb-6 space-y-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {/* Application Preset */}
+                                    <div>
+                                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Application Preset {analysis.isMonorepo ? `(${svc.name})` : ''}</label>
+                                        <button className="w-full flex items-center justify-between px-3 py-2.5 bg-[#000000] border border-white/10 hover:border-white/20 rounded-md text-[14px] transition-colors group">
+                                            <div className="flex items-center text-white">
+                                                <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center mr-2.5">
+                                                    {getFrameworkIcon(svc.framework, svc.runtime)}
+                                                </div>
+                                                <span>{getFrameworkName(svc.framework, svc.runtime)}</span>
+                                            </div>
+                                            <FiChevronDown className="text-[#A1A1A1] group-hover:text-white transition-colors" />
+                                        </button>
+                                    </div>
+
+                                    {/* Root Directory */}
+                                    <div>
+                                        <label className="block text-[13px] text-[#A1A1A1] mb-2 font-medium">Root Directory</label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={svc.rootDirectory}
+                                                disabled
+                                                className="w-full px-3 py-2.5 bg-[#111111] border border-white/10 rounded-md text-[14px] text-[#A1A1A1] cursor-not-allowed focus:outline-none"
+                                            />
+                                            <button className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#222222] border border-white/5 rounded text-[13px] font-medium hover:bg-[#2A2A2A] transition-colors text-white">
+                                                Edit
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Build and Output Settings */}
+                                <BuildSettings svc={svc} index={i} updateService={updateService} />
+                            </div>
+                        ))}
+
+                        <EnvironmentVariables envVars={envVars} setEnvVars={setEnvVars} />
+
+                        <button
+                            onClick={handleDeploy}
+                            disabled={isDeploying}
+                            className="w-full py-3 bg-[#EDEDED] text-black text-[15px] font-medium rounded-md hover:bg-white transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
+                        >
+                            {isDeploying ? <><FiLoader className="animate-spin" /> Deploying...</> : "Deploy"}
                         </button>
-                        <div className="px-5 pb-5 pt-4 bg-transparent space-y-5">
 
-                            {/* Build Command */}
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Build Command</label>
-                                    <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
+                        {activeDeploymentId && (
+                            <div className="mt-6 bg-black rounded-lg border border-white/10 overflow-hidden font-mono text-[13px] shadow-inner">
+                                <div className="bg-[#111111] px-4 py-3 border-b border-white/10 text-white/60 flex justify-between items-center">
+                                    <span className="font-semibold text-white/80">Live Build Logs</span>
+                                    {isDeploying && <FiLoader className="animate-spin text-blue-400 w-4 h-4" />}
                                 </div>
-                                <div className="relative flex items-center">
-                                    <input
-                                        type="text"
-                                        placeholder="'npm run build' or 'next build'"
-                                        disabled
-                                        className="w-full px-3 py-2.5 pr-14 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-[#A1A1A1] focus:outline-none opacity-60"
-                                    />
-                                    <div className="absolute right-3 w-8 h-4.5 bg-[#333333] rounded-full flex items-center px-0.5 opacity-60 cursor-not-allowed">
-                                        <div className="w-3.5 h-3.5 bg-[#111111] rounded-full shadow-sm"></div>
-                                    </div>
+                                <div className="p-4 max-h-[350px] overflow-y-auto space-y-1.5 flex flex-col">
+                                    {deploymentLogs.length === 0 ? (
+                                        <div className="text-white/40 italic flex items-center gap-2">
+                                            <FiLoader className="animate-spin" /> Waiting for engine to start...
+                                        </div>
+                                    ) : (
+                                        deploymentLogs.map((log, idx) => (
+                                            <div key={idx} className={`leading-relaxed break-all ${log.level === 'error' ? 'text-red-400' :
+                                                log.level === 'warn' ? 'text-yellow-400' :
+                                                    'text-white/80'
+                                                }`}>
+                                                <span className="text-white/30 mr-3 select-none">
+                                                    {log.timestamp ? new Date(log.timestamp).toLocaleTimeString([], { hour12: false }) : ''}
+                                                </span>
+                                                <span className={log.message.includes("✅") || log.message.includes("🚀") ? "text-green-400 font-medium" : ""}>
+                                                    {log.message}
+                                                </span>
+                                            </div>
+                                        ))
+                                    )}
+                                    <div ref={logsEndRef} />
                                 </div>
                             </div>
+                        )}
 
-                            {/* Output Directory */}
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Output Directory</label>
-                                    <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
-                                </div>
-                                <div className="relative flex items-center">
-                                    <input
-                                        type="text"
-                                        placeholder="Next.js default"
-                                        disabled
-                                        className="w-full px-3 py-2.5 pr-14 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-[#A1A1A1] focus:outline-none opacity-60"
-                                    />
-                                    <div className="absolute right-3 w-8 h-4.5 bg-[#333333] rounded-full flex items-center px-0.5 opacity-60 cursor-not-allowed">
-                                        <div className="w-3.5 h-3.5 bg-[#111111] rounded-full shadow-sm"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Install Command */}
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <label className="text-[13px] text-[#A1A1A1] mr-1.5 font-medium">Install Command</label>
-                                    <FiInfo className="text-[#666666] w-3.5 h-3.5 hover:text-[#A1A1A1] transition-colors cursor-help" />
-                                </div>
-                                <div className="relative flex items-center">
-                                    <input
-                                        type="text"
-                                        placeholder="'yarn install', 'pnpm install', 'npm install', or 'bun install'"
-                                        disabled
-                                        className="w-full px-3 py-2.5 pr-14 bg-[#111111] border border-white/5 rounded-md text-[13px] font-mono placeholder:text-[#666666] text-[#A1A1A1] focus:outline-none opacity-60"
-                                    />
-                                    <div className="absolute right-3 w-8 h-4.5 bg-[#333333] rounded-full flex items-center px-0.5 opacity-60 cursor-not-allowed">
-                                        <div className="w-3.5 h-3.5 bg-[#111111] rounded-full shadow-sm"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
                     </div>
-
-                    {/* Environment Variables */}
-                    <div className="border border-white/10 rounded-lg mb-8 overflow-hidden bg-[#000000]">
-                        <button className="w-full flex items-center px-4 py-3.5 bg-transparent hover:bg-white/2 transition-colors border-b border-transparent">
-                            <FiChevronDown className="text-[#A1A1A1] mr-3 w-4 h-4 transform -rotate-90" />
-                            <span className="text-[14px] font-medium text-white">Environment Variables</span>
-                        </button>
-                        <div className="px-5 pb-5 pt-1 bg-transparent flex items-center justify-between">
-                            <div className="text-[14px] text-[#A1A1A1]">
-                                <span className="font-medium bg-white/9 text-white px-1.5 py-0.5 rounded text-[13px] mr-1.5 border border-white/5">Import .env</span>
-                                or paste the .env contents <Link href="#" className="text-[#3291FF] hover:underline transition-colors">Learn more <span className="inline-block translate-y-px ml-0.5">↗</span></Link>
-                            </div>
-                            <button className="flex items-center px-3 py-1.5 bg-transparent border border-white/10 hover:border-white/20 hover:bg-white/2 rounded-md text-[13px] font-medium transition-colors text-white">
-                                <FiPlus className="mr-1.5 w-4 h-4" /> Add More
-                            </button>
-                        </div>
+                ) : (
+                    <div className="p-8 bg-[#0A0A0A] border border-white/10 rounded-xl shadow-2xl text-center">
+                        <p className="text-white/60">No URL provided.</p>
                     </div>
-
-                    <button className="w-full py-3 bg-[#EDEDED] text-black text-[15px] font-medium rounded-md hover:bg-white transition-colors shadow-sm">
-                        Deploy
-                    </button>
-
-                </div>
-
-                {/* Deployment Card */}
-                <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-8 shadow-2xl relative overflow-hidden min-h-[220px]">
-                    <h2 className="text-[20px] font-semibold mb-2 tracking-tight text-white relative z-10">Deployment</h2>
-                    <p className="text-[14px] text-[#A1A1A1] relative z-10">
-                        Once you&apos;re ready, start deploying to see the progress here..
-                    </p>
-
-                    {/* Globe wireframe background */}
-                    <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 w-[700px] h-[350px] pointer-events-none opacity-[0.25]">
-                        <svg viewBox="0 0 800 400" className="w-full h-full text-[#A1A1A1]" stroke="currentColor" fill="none">
-                            {/* Latitude Lines */}
-                            <path d="M0 400 Q400 150 800 400" strokeWidth="1" />
-                            <path d="M70 400 Q400 220 730 400" strokeWidth="1" />
-                            <path d="M160 400 Q400 290 640 400" strokeWidth="1" />
-                            <path d="M280 400 Q400 360 520 400" strokeWidth="1" />
-
-                            {/* Longitude Lines */}
-                            <path d="M400 275 L400 400" strokeWidth="1" />
-                            <path d="M400 275 Q320 340 250 400" strokeWidth="1" />
-                            <path d="M400 275 Q480 340 550 400" strokeWidth="1" />
-                            <path d="M400 275 Q220 340 100 400" strokeWidth="1" />
-                            <path d="M400 275 Q580 340 700 400" strokeWidth="1" />
-                        </svg>
-                    </div>
-                </div>
-
+                )}
             </main>
         </div>
     );
+}
+
+export default function NewProjectPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-black flex justify-center items-center text-white"><FiLoader className="animate-spin text-2xl" /></div>}>
+            <NewProjectFormInner />
+        </Suspense>
+    )
 }
