@@ -254,7 +254,7 @@ export async function getServiceDomains(serviceId: string) {
             return { error: data.error || "Failed to fetch domains" };
         }
 
-        return { success: true, domains: data.domains || [] };
+        return { success: true, domains: data.data?.domains || [] };
     } catch {
         return { error: "Failed to fetch domains", domains: [] };
     }
@@ -281,7 +281,7 @@ export async function addServiceDomain(serviceId: string, payload: { domain: str
         }
 
         revalidateTag(`service-domains-${serviceId}`);
-        return { success: true, domain: data.domain };
+        return { success: true, domain: data.data?.domain };
     } catch {
         return { error: "Failed to add domain" };
     }
@@ -297,7 +297,7 @@ export async function verifyServiceDomain(serviceId: string, domainId: string) {
             method: "POST",
             headers: {
                 "Cookie": `session=${token}`
-            },
+            }
         });
 
         const data = await res.json();
@@ -306,11 +306,12 @@ export async function verifyServiceDomain(serviceId: string, domainId: string) {
         }
 
         revalidateTag(`service-domains-${serviceId}`);
-        return { success: true, domain: data.domain };
+        return { success: true, domain: data.data?.domain };
     } catch {
         return { error: "Failed to verify domain" };
     }
 }
+
 
 export async function deleteServiceDomain(serviceId: string, domainId: string) {
     const cookieStore = await cookies();
