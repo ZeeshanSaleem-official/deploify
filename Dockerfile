@@ -14,7 +14,9 @@ COPY . .
 
 # Next.js inlines NEXT_PUBLIC_* vars at build time, so we must provide them here
 ARG NEXT_PUBLIC_BACKEND_URL
+ARG NEXT_PUBLIC_GEMINI_API_KEY
 ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_GEMINI_API_KEY=$NEXT_PUBLIC_GEMINI_API_KEY
 
 # This will create the highly optimized standalone build
 RUN npm run build
