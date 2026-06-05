@@ -147,3 +147,89 @@ export async function deleteProject(projectId: string) {
       return { error: "Network error" };
    }
 }
+
+// ── Environment Variables ──
+
+export async function getProjectEnvVars(projectId: string) {
+   const cookieStore = await cookies();
+   const token = cookieStore.get("session")?.value;
+
+   if (!token) return { error: "Unauthorized" };
+
+   try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs`, {
+         method: "GET",
+         headers: {
+            "Content-Type": "application/json",
+            "Cookie": `session=${token}`
+         },
+         cache: "no-store"
+      });
+
+      if (!res.ok) {
+         return { error: "Failed to fetch environment variables" };
+      }
+      
+      const data = await res.json();
+      return { success: true, envVars: data.data || [] };
+   } catch {
+      return { error: "Network error" };
+   }
+}
+
+export async function createProjectEnvVar(projectId: string, req: { key: string; value: string; isSecret: boolean; serviceId?: string; target?: string[] }) {
+   const cookieStore = await cookies();
+   const token = cookieStore.get("session")?.value;
+
+   if (!token) return { error: "Unauthorized" };
+
+   try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs`, {
+         method: "POST",
+         headers: {
+            "Content-Type": "application/json",
+            "Cookie": `session=${token}`
+         },
+         body: JSON.stringify(req)
+      });
+
+      if (!res.ok) {
+         const errorBody = await res.json();
+         return { error: errorBody.message || "Failed to create environment variable" };
+      }
+
+      revalidatePath(`/dashboard/envs`);
+      revalidatePath(`/dashboard/projects/${projectId}`);
+      return { success: true };
+   } catch {
+      return { error: "Network error" };
+   }
+}
+
+export async function deleteProjectEnvVar(projectId: string, envId: string) {
+   const cookieStore = await cookies();
+   const token = cookieStore.get("session")?.value;
+
+   if (!token) return { error: "Unauthorized" };
+
+   try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs/${envId}`, {
+         method: "DELETE",
+         headers: {
+            "Content-Type": "application/json",
+            "Cookie": `session=${token}`
+         }
+      });
+
+      if (!res.ok) {
+         const errorBody = await res.json();
+         return { error: errorBody.message || "Failed to delete environment variable" };
+      }
+
+      revalidatePath(`/dashboard/envs`);
+      revalidatePath(`/dashboard/projects/${projectId}`);
+      return { success: true };
+   } catch {
+      return { error: "Network error" };
+   }
+}

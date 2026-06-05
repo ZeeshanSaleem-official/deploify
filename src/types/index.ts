@@ -93,3 +93,14 @@ export type Repository = {
 export interface RepositoryBrowserProps {
     connections: Connection[];
 }
+
+export interface EnvVar {
+   id: string;
+   projectId: string;
+   serviceId: string;
+   key: string;
+   value: string;
+   isSecret: boolean;
+   target: string[];
+   createdAt: string;
+}
