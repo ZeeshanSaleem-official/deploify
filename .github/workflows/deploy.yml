@@ -47,6 +47,9 @@ jobs:
             NEXT_PUBLIC_BACKEND_URL=${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
             JWT_SECRET=${{ secrets.JWT_SECRET }}
             NEXT_PUBLIC_GEMINI_API_KEY=${{ secrets.NEXT_PUBLIC_GEMINI_API_KEY }}
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            RESEND_EMAIL_DOMAIN=${{ secrets.RESEND_EMAIL_DOMAIN }}
+            OUR_SUPPORT_EMAIL=${{ secrets.OUR_SUPPORT_EMAIL }}
             EOF
             docker compose pull frontend
             docker compose up -d frontend
