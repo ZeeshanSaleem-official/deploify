@@ -574,76 +574,72 @@ func (h *ProjectHandler) HandleDeleteEnvVar(w http.ResponseWriter, r *http.Reque
 // ── Custom Domains Handlers ──
 
 func (h *ProjectHandler) HandleListDomains(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value(middleware.UserIDKey).(string)
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 	serviceID := chi.URLParam(r, "serviceId")
 
-	domains, err := h.projectService.ListServiceDomains(r.Context(), userID, serviceID)
+	domains, err := h.service.ListServiceDomains(r.Context(), claims.UserID, serviceID)
 	if err != nil {
-		apperr.RespondError(w, err)
+		res.HandleAPIError(w, err)
 		return
 	}
 
-	apperr.RespondJSON(w, http.StatusOK, map[string]interface{}{
-		"success": true,
+	res.JSON(w, "Domains retrieved successfully.", http.StatusOK, map[string]interface{}{
 		"domains": domains,
 	})
 }
 
 func (h *ProjectHandler) HandleAddDomain(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value(middleware.UserIDKey).(string)
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 	serviceID := chi.URLParam(r, "serviceId")
 
-	var req dtos.AddDomainRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		apperr.RespondError(w, apperr.NewBadRequest("Invalid request body"))
-		return
-	}
-	defer r.Body.Close()
-
-	if err := utils.ValidateStruct(req); err != nil {
-		apperr.RespondError(w, err)
+	var reqDto dtos.AddDomainRequest
+	if err := req.Decode(r, &reqDto); err != nil {
+		res.HandleAPIError(w, apperr.NewBadRequest("Invalid request body"))
 		return
 	}
 
-	domain, err := h.projectService.AddServiceDomain(r.Context(), userID, serviceID, req)
+	if err := validator.ValidateStruct(reqDto); err != nil {
+		res.HandleAPIError(w, err)
+		return
+	}
+
+	domain, err := h.service.AddServiceDomain(r.Context(), claims.UserID, serviceID, reqDto)
 	if err != nil {
-		apperr.RespondError(w, err)
+		res.HandleAPIError(w, err)
 		return
 	}
 
-	apperr.RespondJSON(w, http.StatusCreated, map[string]interface{}{
-		"success": true,
-		"domain":  domain,
+	res.JSON(w, "Domain added successfully.", http.StatusCreated, map[string]interface{}{
+		"domain": domain,
 	})
 }
 
 func (h *ProjectHandler) HandleVerifyDomain(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value(middleware.UserIDKey).(string)
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 	serviceID := chi.URLParam(r, "serviceId")
 	domainID := chi.URLParam(r, "domainId")
 
-	domain, err := h.projectService.VerifyServiceDomain(r.Context(), userID, serviceID, domainID)
+	domain, err := h.service.VerifyServiceDomain(r.Context(), claims.UserID, serviceID, domainID)
 	if err != nil {
-		apperr.RespondError(w, err)
+		res.HandleAPIError(w, err)
 		return
 	}
 
-	apperr.RespondJSON(w, http.StatusOK, map[string]interface{}{
-		"success": true,
-		"domain":  domain,
+	res.JSON(w, "Domain verified successfully.", http.StatusOK, map[string]interface{}{
+		"domain": domain,
 	})
 }
 
 func (h *ProjectHandler) HandleDeleteDomain(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value(middleware.UserIDKey).(string)
+	claims := r.Context().Value(middleware.UserClaimsKey).(*jwt.UserSessionClaims)
 	serviceID := chi.URLParam(r, "serviceId")
 	domainID := chi.URLParam(r, "domainId")
 
-	err := h.projectService.DeleteServiceDomain(r.Context(), userID, serviceID, domainID)
+	err := h.service.DeleteServiceDomain(r.Context(), claims.UserID, serviceID, domainID)
 	if err != nil {
-		apperr.RespondError(w, err)
+		res.HandleAPIError(w, err)
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	res.JSON(w, "Domain deleted successfully.", http.StatusOK, nil)
 }

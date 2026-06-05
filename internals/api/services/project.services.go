@@ -1069,3 +1069,32 @@ func (s *ProjectService) RedeployService(ctx context.Context, userID, serviceID 
 
 	return nil
 }
+
+func (s *ProjectService) buildAuthGitUrl(ctx context.Context, userID pgtype.UUID, rawGitUrl string) (string, error) {
+	provider := ""
+	if strings.Contains(rawGitUrl, "github.com") {
+		provider = "github"
+	} else if strings.Contains(rawGitUrl, "gitlab.com") {
+		provider = "gitlab"
+	} else if strings.Contains(rawGitUrl, "bitbucket.org") {
+		provider = "bitbucket"
+	}
+
+	authRepoUrl := rawGitUrl
+	if provider != "" {
+		token, err := s.oauthService.GetProviderAccessToken(ctx, userID.String(), provider)
+		if err == nil && token != "" {
+			parts := strings.SplitN(rawGitUrl, "://", 2)
+			if len(parts) == 2 {
+				scheme := parts[0]
+				rest := parts[1]
+				if provider == "github" || provider == "gitlab" {
+					authRepoUrl = fmt.Sprintf("%s://oauth2:%s@%s", scheme, token, rest)
+				} else if provider == "bitbucket" {
+					authRepoUrl = fmt.Sprintf("%s://x-token-auth:%s@%s", scheme, token, rest)
+				}
+			}
+		}
+	}
+	return authRepoUrl, nil
+}
