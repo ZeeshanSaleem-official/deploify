@@ -58,13 +58,19 @@ export default async function ServiceEnvsPage({ params }: { params: Promise<{ sl
                 </div>
 
                 <div className="flex flex-col gap-10">
-                    <EnvManager 
-                        projectId={targetProject.id}
-                        serviceId={targetService.id}
-                        projectName={targetProject.name}
-                        serviceName={targetService.name}
-                        envVars={serviceEnvs}
-                    />
+                    {serviceEnvs.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-20 px-4 border border-white/10 rounded-xl bg-[#0a0a0a]">
+                            <p className="text-white/50 text-sm">No environment variables found for this service.</p>
+                        </div>
+                    ) : (
+                        <EnvManager 
+                            projectId={targetProject.id}
+                            serviceId={targetService.id}
+                            projectName={targetProject.name}
+                            serviceName={targetService.name}
+                            envVars={serviceEnvs}
+                        />
+                    )}
                 </div>
             </main>
         </div>

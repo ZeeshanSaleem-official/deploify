@@ -31,6 +31,7 @@ function NewProjectFormInner() {
     const [activeDeployments, setActiveDeployments] = useState<{ id: string, name: string }[]>([]);
     const [deploymentLogs, setDeploymentLogs] = useState<Record<string, DeploymentLog[]>>({});
     const [completedDeployments, setCompletedDeployments] = useState<Set<string>>(new Set());
+    const [projectSlug, setProjectSlug] = useState<string | null>(null);
     const logsEndRef = useRef<HTMLDivElement>(null);
 
     // Auto-scroll logs
@@ -96,16 +97,14 @@ function NewProjectFormInner() {
         if (activeDeployments.length > 0 && completedDeployments.size === activeDeployments.length) {
             setIsDeploying(false);
             setTimeout(() => {
-                // If monorepo, maybe push to project overview, but for now push to dashboard
-                // or if it's a single service, push to the deployment
-                if (activeDeployments.length === 1) {
-                    router.push(`/dashboard/deployments/${activeDeployments[0].id}`);
+                if (projectSlug) {
+                    router.push(`/dashboard/projects/${projectSlug}`);
                 } else {
                     router.push(`/dashboard`);
                 }
             }, 2000);
         }
-    }, [completedDeployments, activeDeployments, router]);
+    }, [completedDeployments, activeDeployments, router, projectSlug]);
 
     useEffect(() => {
         if (initialUrl) { handleAnalyze(initialUrl); }
@@ -204,6 +203,10 @@ function NewProjectFormInner() {
                 throw new Error(data.error || "Failed to create project");
             }
 
+            if (data.data && data.data.slug) {
+                setProjectSlug(data.data.slug);
+            }
+
             if (data.data.services && data.data.services.length > 0) {
                 const deps = data.data.services.map((s: { deploymentId: string; name: string }) => ({
                     id: s.deploymentId,
@@ -212,7 +215,7 @@ function NewProjectFormInner() {
 
                 setActiveDeployments(deps);
             } else {
-                router.push("/dashboard");
+                router.push(data.data.slug ? `/dashboard/projects/${data.data.slug}` : "/dashboard");
             }
 
         } catch (err) {
@@ -374,11 +377,29 @@ function NewProjectFormInner() {
                             disabled={isDeploying}
                             className="w-full py-3 bg-[#EDEDED] text-black text-[15px] font-medium rounded-md hover:bg-white transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
                         >
-                            {isDeploying ? <><FiLoader className="animate-spin" /> Deploying...</> : "Deploy"}
+                            {isDeploying ? (
+                                <>
+                                    <FiLoader className="animate-spin" /> 
+                                    {activeDeployments.length > 1 ? `Deploying (${completedDeployments.size}/${activeDeployments.length} Completed)...` : "Deploying..."}
+                                </>
+                            ) : (
+                                "Deploy"
+                            )}
                         </button>
 
                         {activeDeployments.length > 0 && (
-                            <div className={`mt-8 ${activeDeployments.length > 1 ? 'flex overflow-x-auto gap-6 pb-4 snap-x scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent' : 'space-y-6'}`}>
+                            <div className="mt-8">
+                                {activeDeployments.length > 1 && (
+                                    <div className="mb-6 text-[14px] font-medium text-white/80 flex items-center justify-between bg-[#111111] p-4 rounded-lg border border-white/10 shadow-inner">
+                                        <span>Monorepo Deployment Progress</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-white">{completedDeployments.size}</span>
+                                            <span className="text-white/40">/</span>
+                                            <span className="text-white">{activeDeployments.length} Services Completed</span>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className={`${activeDeployments.length > 1 ? 'flex overflow-x-auto gap-6 pb-4 snap-x scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent' : 'space-y-6'}`}>
                                 {activeDeployments.map((dep) => (
                                     <div key={dep.id} className={`${activeDeployments.length > 1 ? 'w-[calc(100vw-48px)] md:w-[calc(50%-12px)] shrink-0 snap-center flex flex-col' : ''} bg-black rounded-lg border border-white/10 overflow-hidden font-mono text-[13px] shadow-inner`}>
                                         <div className="bg-[#111111] px-4 py-3 border-b border-white/10 text-white/60 flex justify-between items-center">
@@ -409,6 +430,7 @@ function NewProjectFormInner() {
                                         </div>
                                     </div>
                                 ))}
+                                </div>
                             </div>
                         )}
 

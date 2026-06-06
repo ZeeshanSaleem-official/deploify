@@ -17,6 +17,8 @@ export default async function EnvsPage() {
         envsByProject[p.id] = envsData[index].success ? envsData[index].envVars : [];
     });
 
+    const projectsWithEnvs = projects.filter(p => (envsByProject[p.id] || []).length > 0);
+
     return (
         <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#000000] text-white">
             <main className="px-5 py-10 w-full">
@@ -29,13 +31,13 @@ export default async function EnvsPage() {
                 </div>
 
 
-                {projects.length === 0 ? (
+                {projectsWithEnvs.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 px-4 border border-white/10 rounded-xl bg-[#0a0a0a]">
-                        <p className="text-white/50 text-sm">No projects found. Deploy a project to manage environment variables.</p>
+                        <p className="text-white/50 text-sm">No environment variables found across any projects.</p>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-6">
-                        {projects.map(project => {
+                        {projectsWithEnvs.map(project => {
                             const projectEnvs = envsByProject[project.id] || [];
                             const projectWideEnvs = projectEnvs.filter(e => !e.serviceId);
 

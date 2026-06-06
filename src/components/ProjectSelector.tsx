@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { env } from "@/config/env";
 import Link from "next/link";
 
-export default function ProjectSelector({ projects }: { projects: Project[] }) {
+export default function ProjectSelector({ projects, basePath = "/dashboard/logs", actionName = "Logs" }: { projects: Project[], basePath?: string, actionName?: string }) {
     const [search, setSearch] = useState("");
     const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
     const [projectServices, setProjectServices] = useState<Service[]>([]);
@@ -26,7 +26,7 @@ export default function ProjectSelector({ projects }: { projects: Project[] }) {
                 if (res.ok) {
                     const data = await res.json();
                     if (data.data && data.data.services && data.data.services.length > 0) {
-                        router.push(`/dashboard/logs/${data.data.services[0].id}`);
+                        router.push(`${basePath}/${data.data.services[0].id}`);
                     }
                 }
             } catch (err) {
@@ -63,7 +63,7 @@ export default function ProjectSelector({ projects }: { projects: Project[] }) {
                 <FiGrid className="text-xl text-white/70" />
             </div>
             
-            <h1 className="text-2xl font-bold text-white mb-2">Continue to Logs</h1>
+            <h1 className="text-2xl font-bold text-white mb-2">Continue to {actionName}</h1>
             <p className="text-white/50 mb-8">Choose a project to continue</p>
 
             <div className="w-full relative mb-4">
@@ -114,7 +114,7 @@ export default function ProjectSelector({ projects }: { projects: Project[] }) {
                                 {projectServices.map(service => (
                                     <Link 
                                         key={service.id} 
-                                        href={`/dashboard/logs/${service.id}`}
+                                        href={`${basePath}/${service.id}`}
                                         className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#0a0a0a] transition-colors text-white/70 hover:text-white group"
                                     >
                                         <FiFolder className="text-white/30 group-hover:text-white/60" />
