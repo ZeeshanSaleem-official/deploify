@@ -101,6 +101,9 @@ type ServiceResponse struct {
 	Port            int    `json:"port"`
 	DefaultSubdomain string `json:"defaultSubdomain"`
 	DeploymentID    string `json:"deploymentId,omitempty"`
+	LatestDeployment *DeploymentResponse `json:"latestDeployment,omitempty"`
+	LatestBuildLogs  []string            `json:"latestBuildLogs,omitempty"`
+	LatestDeployLogs []string            `json:"latestDeployLogs,omitempty"`
 }
 
 type DeploymentResponse struct {

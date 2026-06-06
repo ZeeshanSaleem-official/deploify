@@ -346,6 +346,50 @@ func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dto
 
 	var svcResponses []dtos.ServiceResponse
 	for _, svc := range services {
+		latestDeps, err := s.repo.ListDeploymentsByServiceId(ctx, repository.ListDeploymentsByServiceIdParams{
+			ServiceId: svc.ID,
+			Limit:     1,
+			Offset:    0,
+		})
+
+		var latestDepResponse *dtos.DeploymentResponse
+		var buildLogs []string
+		var deployLogs []string
+
+		if err == nil && len(latestDeps) > 0 {
+			dep := latestDeps[0]
+			latestDepResponse = &dtos.DeploymentResponse{
+				ID:               dep.ID.String(),
+				ServiceID:        dep.ServiceId.String(),
+				DeploymentNumber: int(dep.DeploymentNumber),
+				Status:           string(dep.Status),
+				CommitHash:       dep.CommitHash.String,
+				CommitMessage:    dep.CommitMessage.String,
+				Branch:           dep.Branch,
+				TriggeredBy:      dep.TriggeredBy,
+				BuildDurationMs:  int(dep.BuildDurationMs.Int32),
+				DeployDurationMs: int(dep.DeployDurationMs.Int32),
+				ErrorMessage:     dep.ErrorMessage.String,
+				DeploymentUrl:    dep.DeploymentUrl.String,
+				CreatedAt:        dep.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
+			}
+			if dep.FinishedAt.Valid {
+				latestDepResponse.FinishedAt = dep.FinishedAt.Time.Format("2006-01-02T15:04:05Z")
+			}
+
+			logs, err := s.repo.ListDeploymentLogs(ctx, dep.ID)
+			if err == nil {
+				for _, l := range logs {
+					msg := fmt.Sprintf("[%s] %s", l.Source, l.Message)
+					if l.Source == "build" || l.Source == "clone" || l.Source == "install" {
+						buildLogs = append(buildLogs, msg)
+					} else {
+						deployLogs = append(deployLogs, msg)
+					}
+				}
+			}
+		}
+
 		svcResponses = append(svcResponses, dtos.ServiceResponse{
 			ID:               svc.ID.String(),
 			Name:             svc.Name,
@@ -361,6 +405,9 @@ func (s *ProjectService) GetProject(ctx context.Context, projectID string) (*dto
 			OutputDirectory:  svc.OutputDirectory.String,
 			Port:             int(svc.Port.Int32),
 			DefaultSubdomain: svc.DefaultSubdomain,
+			LatestDeployment: latestDepResponse,
+			LatestBuildLogs:  buildLogs,
+			LatestDeployLogs: deployLogs,
 		})
 	}
 
