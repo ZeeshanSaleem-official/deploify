@@ -67,7 +67,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                </Link>
                <div className="flex items-center">
                   <Link
-                     href={`https://${domainUrl}`}
+                     href={`${domainUrl}`}
                      target="_blank"
                      className="px-4 py-1.5 bg-white hover:bg-gray-200 text-black text-[13px] font-medium rounded-lg transition-colors"
                   >
@@ -135,7 +135,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                      <FiGitCommit className="text-white/60 text-[15px]" />
                      <span className="font-mono text-[13px] text-white/60">
                         {service.latestDeployment?.commitHash ? service.latestDeployment.commitHash.substring(0, 7) : '4e95918'}
-                     </span> 
+                     </span>
                      <span className="truncate">{service.latestDeployment?.commitMessage || 'Initial Commit'}</span>
                   </div>
                </div>
@@ -145,7 +145,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
          {/* Logs Section */}
          <div className="border-t border-white/10 flex flex-col divide-y divide-white/10">
             <div>
-               <button 
+               <button
                   onClick={() => setIsBuildLogsOpen(!isBuildLogsOpen)}
                   className="w-full flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors select-none"
                >
@@ -174,9 +174,9 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                   </div>
                </div>
             </div>
-            
+
             <div>
-               <button 
+               <button
                   onClick={() => setIsDeployLogsOpen(!isDeployLogsOpen)}
                   className="w-full flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors select-none"
                >
