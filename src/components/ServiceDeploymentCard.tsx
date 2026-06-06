@@ -91,7 +91,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                <div className="flex items-start justify-between">
                   <div className="flex flex-col gap-1.5">
                      <span className="text-white/60">Deployment</span>
-                     <Link href={`https://${domainUrl}`} target="_blank" className="text-white hover:underline font-medium">
+                     <Link href={`${domainUrl}`} target="_blank" className="text-white hover:underline font-medium">
                         {domainUrl}
                      </Link>
                   </div>
@@ -102,7 +102,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                   <span className="text-white/60 flex items-center gap-1.5">
                      Domains <FiPlus className="text-white hover:text-blue-400 cursor-pointer" />
                   </span>
-                  <Link href={`https://${domainUrl}`} target="_blank" className="text-white hover:underline font-medium flex items-center gap-1.5">
+                  <Link href={`${domainUrl}`} target="_blank" className="text-white hover:underline font-medium flex items-center gap-1.5">
                      {domainUrl} <FiExternalLink className="text-[13px] text-white/50" />
                   </Link>
                </div>
