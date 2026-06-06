@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { FiRefreshCcw, FiChevronDown, FiActivity, FiPlus, FiExternalLink, FiGitBranch, FiGitCommit } from "react-icons/fi";
+import { useState } from "react";
+import { FiPlus, FiExternalLink, FiGitBranch, FiGitCommit, FiChevronDown } from "react-icons/fi";
 import { FaGithub } from "react-icons/fa";
 
 export interface Service {
@@ -13,6 +16,20 @@ export interface Service {
    port?: number;
    defaultSubdomain?: string;
    createdAt?: string;
+   latestDeployment?: {
+      id: string;
+      status: string;
+      commitHash: string;
+      commitMessage: string;
+      branch: string;
+      buildDurationMs: number;
+      deployDurationMs: number;
+      deploymentUrl: string;
+      createdAt: string;
+      finishedAt?: string;
+   };
+   latestBuildLogs?: string[];
+   latestDeployLogs?: string[];
 }
 
 export interface ProjectData {
@@ -31,7 +48,9 @@ interface ServiceDeploymentCardProps {
 }
 
 export default function ServiceDeploymentCard({ service, project }: ServiceDeploymentCardProps) {
-   const domainUrl = service.defaultSubdomain ? `${service.defaultSubdomain}.deploify.cloud` : "pending.deploify.cloud";
+   const domainUrl = service.latestDeployment?.deploymentUrl || (service.defaultSubdomain ? `${service.defaultSubdomain}.deploify.cloud` : "pending.deploify.cloud");
+   const [isBuildLogsOpen, setIsBuildLogsOpen] = useState(false);
+   const [isDeployLogsOpen, setIsDeployLogsOpen] = useState(false);
 
    return (
       <div className="border border-white/10 rounded-xl bg-black overflow-hidden flex flex-col">
@@ -46,20 +65,14 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                >
                   <FaGithub className="text-[15px]" /> Repository
                </Link>
-               <button className="flex items-center gap-2 px-3 py-1.5 bg-transparent hover:bg-white/5 border border-white/10 rounded-lg text-[13px] font-medium text-white transition-colors">
-                  <FiRefreshCcw className="text-[14px]" /> Instant Rollback
-               </button>
                <div className="flex items-center">
                   <Link
                      href={`https://${domainUrl}`}
                      target="_blank"
-                     className="px-4 py-1.5 bg-white hover:bg-gray-200 text-black text-[13px] font-medium rounded-l-lg transition-colors"
+                     className="px-4 py-1.5 bg-white hover:bg-gray-200 text-black text-[13px] font-medium rounded-lg transition-colors"
                   >
                      Visit
                   </Link>
-                  <button className="px-2 py-1.5 bg-white hover:bg-gray-200 text-black border-l border-gray-300 rounded-r-lg transition-colors flex items-center justify-center">
-                     <FiChevronDown className="text-[15px]" />
-                  </button>
                </div>
             </div>
          </div>
@@ -67,14 +80,8 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
          {/* Body */}
          <div className="flex flex-col lg:flex-row p-6 gap-8">
             {/* Image Preview */}
-            <div className="shrink-0 w-full lg:w-[450px] h-[260px] bg-[#0a0a0a] border border-white/10 rounded-xl overflow-hidden relative group">
-               {/* Dummy Image */}
-               {/* eslint-disable-next-line @next/next/no-img-element */}
-               <img
-                  src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1000&auto=format&fit=crop"
-                  alt="Deployment Preview"
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300"
-               />
+            <div className="shrink-0 w-full lg:w-[450px] h-[260px] bg-[#0a0a0a] border border-white/10 rounded-xl overflow-hidden relative flex items-center justify-center">
+               <span className="text-white/30 font-medium text-lg tracking-widest uppercase">Preview</span>
                <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-xl pointer-events-none"></div>
             </div>
 
@@ -88,9 +95,6 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                         {domainUrl}
                      </Link>
                   </div>
-                  <button className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/5 transition-colors">
-                     <FiActivity className="text-[15px]" />
-                  </button>
                </div>
 
                {/* Domains Row */}
@@ -103,20 +107,19 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                   </Link>
                </div>
 
-               {/* Status and Created Row */}
+               {/* Status and Build Time Row */}
                <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
                      <span className="text-white/60">Status</span>
-                     <div className="flex items-center gap-2 font-medium text-white">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
-                        Ready
+                     <div className="flex items-center gap-2 font-medium text-white capitalize">
+                        <span className={`w-2.5 h-2.5 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)] ${service.latestDeployment?.status === 'ready' || service.latestDeployment?.status === 'success' ? 'bg-[#10b981]' : service.latestDeployment?.status === 'failed' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 'bg-yellow-500 shadow-[0_0_8px_rgba(234,179,8,0.5)]'}`}></span>
+                        {service.latestDeployment?.status || 'Queued'}
                      </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                     <span className="text-white/60">Created</span>
+                     <span className="text-white/60">Build Time</span>
                      <div className="flex items-center gap-2 text-white font-medium">
-                        {new Date(service.createdAt || project.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} by You
-                        <FaGithub className="text-[15px] text-white/70" />
+                        {service.latestDeployment?.buildDurationMs ? `${Math.round(service.latestDeployment.buildDurationMs / 1000)}s` : '-'}
                      </div>
                   </div>
                </div>
@@ -126,11 +129,79 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                   <span className="text-white/60 mb-0.5">Source</span>
                   <div className="flex items-center gap-2 text-white font-medium">
                      <FiGitBranch className="text-white/60 text-[15px]" />
-                     {project.gitBranch}
+                     {service.latestDeployment?.branch || project.gitBranch}
                   </div>
                   <div className="flex items-center gap-2 text-white/80">
                      <FiGitCommit className="text-white/60 text-[15px]" />
-                     <span className="font-mono text-[13px] text-white/60">4e95918</span> Initial Commit
+                     <span className="font-mono text-[13px] text-white/60">
+                        {service.latestDeployment?.commitHash ? service.latestDeployment.commitHash.substring(0, 7) : '4e95918'}
+                     </span> 
+                     <span className="truncate">{service.latestDeployment?.commitMessage || 'Initial Commit'}</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+         {/* Logs Section */}
+         <div className="border-t border-white/10 flex flex-col divide-y divide-white/10">
+            <div>
+               <button 
+                  onClick={() => setIsBuildLogsOpen(!isBuildLogsOpen)}
+                  className="w-full flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors select-none"
+               >
+                  <span className="text-[14px] font-medium text-white/80 hover:text-white transition-colors">Build Logs</span>
+                  <FiChevronDown className={`text-white/50 transition-transform duration-300 ${isBuildLogsOpen ? 'rotate-180' : ''}`} />
+               </button>
+               <div className={`grid transition-all duration-300 ease-in-out ${isBuildLogsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                  <div className="overflow-hidden">
+                     <div className="px-6 pb-4 pt-2">
+                        <div className="bg-[#0a0a0a] border border-white/10 rounded-lg p-4 font-mono text-[13px] text-white/60 h-64 overflow-y-auto">
+                           <p className="text-white/40 mb-2">Logs for {service.name} build...</p>
+                           {service.latestBuildLogs && service.latestBuildLogs.length > 0 ? (
+                              service.latestBuildLogs.map((log, i) => (
+                                 <div key={i}>{log}</div>
+                              ))
+                           ) : (
+                              <div>Waiting for build logs...</div>
+                           )}
+                           {service.latestDeployment?.status === 'ready' || service.latestDeployment?.status === 'success' ? (
+                              <div className="text-green-400 mt-2">[Build] Build completed successfully.</div>
+                           ) : service.latestDeployment?.status === 'failed' ? (
+                              <div className="text-red-400 mt-2">[Build] Build failed.</div>
+                           ) : null}
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+            
+            <div>
+               <button 
+                  onClick={() => setIsDeployLogsOpen(!isDeployLogsOpen)}
+                  className="w-full flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors select-none"
+               >
+                  <span className="text-[14px] font-medium text-white/80 hover:text-white transition-colors">Deployment Logs</span>
+                  <FiChevronDown className={`text-white/50 transition-transform duration-300 ${isDeployLogsOpen ? 'rotate-180' : ''}`} />
+               </button>
+               <div className={`grid transition-all duration-300 ease-in-out ${isDeployLogsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                  <div className="overflow-hidden">
+                     <div className="px-6 pb-4 pt-2">
+                        <div className="bg-[#0a0a0a] border border-white/10 rounded-lg p-4 font-mono text-[13px] text-white/60 h-64 overflow-y-auto">
+                           <p className="text-white/40 mb-2">Logs for {service.name} deployment...</p>
+                           {service.latestDeployLogs && service.latestDeployLogs.length > 0 ? (
+                              service.latestDeployLogs.map((log, i) => (
+                                 <div key={i}>{log}</div>
+                              ))
+                           ) : (
+                              <div>Waiting for deployment logs...</div>
+                           )}
+                           {service.latestDeployment?.status === 'ready' || service.latestDeployment?.status === 'success' ? (
+                              <div className="text-green-400 mt-2">[Deploy] Service is live at {domainUrl}</div>
+                           ) : service.latestDeployment?.status === 'failed' ? (
+                              <div className="text-red-400 mt-2">[Deploy] Deployment failed.</div>
+                           ) : null}
+                        </div>
+                     </div>
                   </div>
                </div>
             </div>
