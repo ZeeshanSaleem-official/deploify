@@ -32,7 +32,6 @@ func detectNodeService(dir string, relPath string) *DetectedService {
 
 	allDeps := mergeMaps(pkg.Dependencies, pkg.DevDeps)
 
-	// Detect framework from dependencies
 	switch {
 	case allDeps["next"] != "":
 		svc.Framework = "nextjs"
@@ -67,7 +66,6 @@ func detectNodeService(dir string, relPath string) *DetectedService {
 		}
 
 	default:
-		// Generic Node.js project
 		if _, ok := pkg.Scripts["build"]; ok {
 			svc.BuildCommand = "npm run build"
 		}
@@ -82,7 +80,6 @@ func detectNodeService(dir string, relPath string) *DetectedService {
 		}
 	}
 
-	// Detect package manager
 	if hasFile(dir, "yarn.lock") {
 		svc.InstallCommand = "yarn install"
 		if svc.BuildCommand == "npm run build" {

@@ -17,14 +17,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// DeployConfig holds all the information needed to execute a deployment.
 type DeployConfig struct {
 	DeploymentID    string
 	ServiceID       string
 	GitRepoUrl      string
 	GitBranch       string
-	RootDirectory   string // Relative path within the repo (e.g., "./frontend")
-	ServiceType     string // "static_site" or "web_server"
+	RootDirectory   string
+	ServiceType     string
 	InstallCommand  string
 	BuildCommand    string
 	StartCommand    string
@@ -34,18 +33,15 @@ type DeployConfig struct {
 	RuntimeVersion  string
 	Subdomain       string
 	CustomDomains   []string
-	EnvVars         map[string]string // Decrypted env vars to inject
+	EnvVars         map[string]string
 }
 
-// Engine is the deployment engine. It runs deployments in background goroutines
-// and manages per-deployment log streams.
 type Engine struct {
 	mu      sync.RWMutex
 	streams map[string]*DeploymentStream // deploymentID -> stream
 	repo    *repository.Queries
 }
 
-// NewEngine creates a new deployment engine.
 func NewEngine(repo *repository.Queries) *Engine {
 	return &Engine{
 		streams: make(map[string]*DeploymentStream),
@@ -53,22 +49,18 @@ func NewEngine(repo *repository.Queries) *Engine {
 	}
 }
 
-// GetStream returns the event stream for a deployment (or nil if not found).
 func (e *Engine) GetStream(deploymentID string) *DeploymentStream {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.streams[deploymentID]
 }
 
-// Deploy kicks off a deployment in a background goroutine. It does NOT block.
 func (e *Engine) Deploy(cfg DeployConfig) {
-	// Create a stream for this deployment
 	stream := NewDeploymentStream()
 	e.mu.Lock()
 	e.streams[cfg.DeploymentID] = stream
 	e.mu.Unlock()
 
-	// Run the entire deployment pipeline in the background
 	go func() {
 		defer func() {
 			// Keep the stream alive for 5 minutes after completion
@@ -87,7 +79,6 @@ func (e *Engine) Deploy(cfg DeployConfig) {
 	}()
 }
 
-// runPipeline executes the full deployment pipeline: install → build → deploy.
 func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	ctx := context.Background()
 	startTime := time.Now()
@@ -95,7 +86,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	var deploymentID pgtype.UUID
 	deploymentID.Scan(cfg.DeploymentID)
 
-	// Helper to update status in DB and notify stream
 	updateStatus := func(status, msg string) {
 		stream.Publish(SSEEvent{Type: "status", Data: StatusUpdate{
 			DeploymentID: cfg.DeploymentID,
@@ -112,7 +102,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		})
 	}
 
-	// Helper to emit a log line
 	emitLog := func(level, source, message string) {
 		entry := LogEntry{
 			Timestamp: time.Now().UTC().Format(time.RFC3339),
@@ -122,7 +111,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		}
 		stream.Publish(SSEEvent{Type: "log", Data: entry})
 
-		// Persist to DB (fire-and-forget, don't block the pipeline)
 		go func() {
 			e.repo.InsertDeploymentLog(ctx, repository.InsertDeploymentLogParams{
 				DeploymentId: deploymentID,
@@ -133,7 +121,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		}()
 	}
 
-	// Helper to fail the deployment
 	fail := func(errMsg, errCode string) {
 		emitLog("error", "system", errMsg)
 		stream.Publish(SSEEvent{Type: "status", Data: StatusUpdate{
@@ -150,13 +137,10 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		})
 	}
 
-	// ── STEP 0: Clone the Repository ──
 	updateStatus("building", "Cloning repository...")
 	emitLog("info", "system", fmt.Sprintf("Cloning %s (branch: %s)", cfg.GitRepoUrl, cfg.GitBranch))
 
-	// Create a unique workspace for this deployment
 	cloneDir := filepath.Join(os.TempDir(), "deploify-builds", cfg.DeploymentID)
-	// Clean up just in case it already exists
 	os.RemoveAll(cloneDir)
 
 	cloneCmd := exec.Command("git", "clone", "--depth", "1", "-b", cfg.GitBranch, cfg.GitRepoUrl, cloneDir)
@@ -168,25 +152,21 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	}
 	emitLog("info", "system", "✅ Repository cloned successfully")
 
-	// Ensure we clean up the workspace after the deployment is finished
 	defer func() {
 		emitLog("info", "system", "Cleaning up workspace...")
 		os.RemoveAll(cloneDir)
 	}()
 
-	// Resolve the working directory
 	workDir := cloneDir
 	if cfg.RootDirectory != "" && cfg.RootDirectory != "./" && cfg.RootDirectory != "." {
 		workDir = filepath.Join(cloneDir, strings.TrimPrefix(cfg.RootDirectory, "./"))
 	}
 
-	// Verify work directory exists
 	if _, err := os.Stat(workDir); os.IsNotExist(err) {
 		fail(fmt.Sprintf("Root directory '%s' not found in repository", cfg.RootDirectory), "ROOT_NOT_FOUND")
 		return
 	}
 
-	// Mark as started
 	var buildingStatus repository.DeploymentStatus
 	buildingStatus.Scan("building")
 	e.repo.UpdateDeploymentStarted(ctx, repository.UpdateDeploymentStartedParams{
@@ -197,16 +177,13 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	emitLog("info", "system", "🚀 Deployment started")
 	emitLog("info", "system", fmt.Sprintf("Working directory: %s", cfg.RootDirectory))
 
-	// ── STEP 1 & 2: Build Image with Nixpacks ──
 	imageName := fmt.Sprintf("deploify-%s", cfg.DeploymentID)
 	updateStatus("building", "Building Docker image with Nixpacks...")
 	emitLog("info", "build", fmt.Sprintf("Building container image: %s", imageName))
 
-	// Construct Dynamic Dockerfile based on Analyzer configuration
 	var dockerfileBuilder strings.Builder
 
 	if cfg.ServiceType == "static_site" {
-		// Multi-stage build for static sites using Nginx
 		dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine AS builder\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
 		
 		for k := range cfg.EnvVars {
@@ -222,14 +199,12 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		
 		outputDir := cfg.OutputDirectory
 		if outputDir == "" {
-			outputDir = "dist" // fallback
+			outputDir = "dist"
 		}
 		dockerfileBuilder.WriteString("FROM nginx:alpine\n")
-		// Optional: Add a simple nginx conf if needed, or just rely on default.
 		dockerfileBuilder.WriteString(fmt.Sprintf("COPY --from=builder /app/%s /usr/share/nginx/html\n", outputDir))
 		dockerfileBuilder.WriteString("EXPOSE 80\nCMD [\"nginx\", \"-g\", \"daemon off;\"]\n")
 	} else {
-		// Standard build for web servers
 		dockerfileBuilder.WriteString(fmt.Sprintf("FROM %s:%s-alpine\nWORKDIR /app\nCOPY . .\n", cfg.Runtime, cfg.RuntimeVersion))
 		
 		for k := range cfg.EnvVars {
@@ -253,7 +228,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		dockerfileContent = strings.Replace(dockerfileContent, "FROM go:", "FROM golang:", 1)
 	}
 
-	// Write Dockerfile to workspace
 	dfPath := filepath.Join(workDir, "Dockerfile")
 	if err := os.WriteFile(dfPath, []byte(dockerfileContent), 0644); err != nil {
 		fail(fmt.Sprintf("Failed to write Dockerfile: %v", err), "BUILD_FAILED")
@@ -274,22 +248,19 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	}
 	emitLog("info", "build", "✅ Docker image built successfully")
 
-	// ── STEP 3: Deploy (Run Container) ──
 	updateStatus("deploying", "Starting container...")
 
 	buildDuration := int32(time.Since(startTime).Milliseconds())
 
-	// Stop and remove any existing container with this name
 	containerName := fmt.Sprintf("deploify-svc-%s", cfg.ServiceID)
 	_ = e.runCommand(workDir, fmt.Sprintf("docker rm -f %s", containerName), nil, stream, "system")
 
 	// For static sites, Nginx runs on 80. For web servers, it's cfg.Port.
 	internalPort := cfg.Port
 	if cfg.ServiceType == "static_site" {
-		internalPort = 80 // Nginx default
+		internalPort = 80
 	}
 
-	// Ensure the Traefik network exists
 	_ = e.runCommand(workDir, "docker network create webproxy", nil, stream, "system")
 
 	// Run the container attached to the Traefik network with routing labels.
@@ -338,7 +309,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 	
 	emitLog("info", "deploy", "✅ Container is running and connected to proxy!")
 
-	// Mark as ready
 	deployDuration := int32(time.Since(startTime).Milliseconds())
 
 	var readyStatus repository.DeploymentStatus
@@ -352,7 +322,6 @@ func (e *Engine) runPipeline(cfg DeployConfig, stream *DeploymentStream) {
 		DeploymentUrl:   pgtype.Text{String: fmt.Sprintf("https://%s.deploify.cloud", cfg.Subdomain), Valid: true},
 	})
 
-	// Set this deployment as the production deployment for the service
 	var serviceID pgtype.UUID
 	serviceID.Scan(cfg.ServiceID)
 	e.repo.SetServiceProductionDeployment(ctx, repository.SetServiceProductionDeploymentParams{
@@ -379,18 +348,15 @@ func (e *Engine) runCommand(workDir, command string, envVars map[string]string, 
 	return e.runCommandArgs(workDir, parts[0], parts[1:], envVars, stream, source)
 }
 
-// runCommandArgs safely executes a command with explicitly provided arguments.
 func (e *Engine) runCommandArgs(workDir, name string, args []string, envVars map[string]string, stream *DeploymentStream, source string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Dir = workDir
 
-	// Set environment variables
 	cmd.Env = os.Environ()
 	for k, v := range envVars {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	// Capture stdout and stderr
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("failed to create stdout pipe: %w", err)
@@ -404,7 +370,6 @@ func (e *Engine) runCommandArgs(workDir, name string, args []string, envVars map
 		return fmt.Errorf("failed to start command: %w", err)
 	}
 
-	// Stream stdout and stderr concurrently
 	var wg sync.WaitGroup
 	wg.Add(2)
 
@@ -438,7 +403,6 @@ func (e *Engine) runCommandArgs(workDir, name string, args []string, envVars map
 	return nil
 }
 
-// init creates the deploify work directory if it doesn't exist
 func init() {
 	deployDir := filepath.Join(os.TempDir(), "deploify-builds")
 	if err := os.MkdirAll(deployDir, 0755); err != nil {

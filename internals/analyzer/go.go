@@ -19,7 +19,6 @@ func detectGoService(dir string, relPath string) *DetectedService {
 		Port:           8080,
 	}
 
-	// Check for cmd directory (common Go project structure)
 	if hasDir(dir, "cmd") {
 		entries, err := os.ReadDir(filepath.Join(dir, "cmd"))
 		if err == nil && len(entries) > 0 {
@@ -32,7 +31,6 @@ func detectGoService(dir string, relPath string) *DetectedService {
 		}
 	}
 
-	// Detect Go version from go.mod
 	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if err == nil {
 		lines := strings.Split(string(data), "\n")

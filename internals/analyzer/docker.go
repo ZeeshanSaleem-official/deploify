@@ -17,7 +17,6 @@ func detectDockerService(dir string, relPath string) DetectedService {
 		Port:          3000,
 	}
 
-	// Try to detect EXPOSE port from Dockerfile
 	data, err := os.ReadFile(filepath.Join(dir, "Dockerfile"))
 	if err == nil {
 		lines := strings.Split(string(data), "\n")

@@ -24,7 +24,6 @@ func detectPythonService(dir string, relPath string) *DetectedService {
 		svc.InstallCommand = "pipenv install"
 	}
 
-	// Detect framework
 	reqData, _ := os.ReadFile(filepath.Join(dir, "requirements.txt"))
 	reqContent := strings.ToLower(string(reqData))
 
