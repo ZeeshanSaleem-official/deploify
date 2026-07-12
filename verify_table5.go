@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const NUM_DEPLOYMENTS = 20
+const NUM_DEPLOYMENTS = 100
 
 func main() {
 	fmt.Println("Starting Table 5 Verification (DLDR Routing Activation Latency)...")
