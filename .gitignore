@@ -1,0 +1,32 @@
+# Environment files (keep templates tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+!**/*.env.example
+
+# Dependencies and build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Compiled binaries and Go test artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+tmp_bin
+
+# Local benchmark and deployer working directories
+20_Repos_Test/
+test_repos/
+synthetic_repos/
+deploify-work/
+
+# OS metadata
+.DS_Store
+Thumbs.db
