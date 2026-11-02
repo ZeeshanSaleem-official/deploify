@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 35 325 63" width="100%">
+  <g transform="translate(0, 39.5)">
+    <path d="M 15 15 L 15 39 M 85 15 L 85 39 M 50 30 L 50 54"/>
+
+    <polygon points="50,24 85,39 50,54 15,39" fill="white" opacity="0.7"/>
+    
+    <polygon points="50,12 85,27 50,42 15,27" fill="white" opacity="0.8"/>
+    
+    <polygon points="50,0 85,15 50,30 15,15" fill="white"/>
+  </g>
+  
+  <text 
+    x="90" 
+    y="85" 
+    font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" 
+    font-size="52" 
+    font-weight="800" 
+    fill="white" 
+    letter-spacing="-1.5">
+    Deploify
+  </text>
+  
+  <circle cx="310" cy="85" r="9" fill="#06B6D4"/>
+</svg>
