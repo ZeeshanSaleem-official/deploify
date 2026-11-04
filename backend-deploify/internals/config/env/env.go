@@ -64,48 +64,69 @@ func LoadEnv() *Config {
 		log.Println("No .env file found, relying on system environment variables")
 	}
 
+	encKey := getSecretOrDefault("ENCRYPTION_KEY", "deploify-dev-encryption-key-32ch")
+	if l := len([]byte(encKey)); l != 16 && l != 24 && l != 32 {
+		log.Printf("WARN: ENCRYPTION_KEY is %d bytes; AES-GCM requires 16, 24, or 32 bytes", l)
+	}
+
 	return &Config{
 		Port:              getOrDefault("PORT", "8080"),
 		Environment:       getOrDefault("ENVIRONMENT", "prod"),
-		FrontendBaseUrl:   mustGet("FRONTEND_BASE_URL"),
+		FrontendBaseUrl:   getOrDefault("FRONTEND_BASE_URL", "http://localhost:3000"),
 		CookieDomain:      getOrDefault("COOKIE_DOMAIN", ""),
-		
-		JWTSecret:  		 mustGet("JWT_SECRET"),
-		EncryptionKey:       mustGet("ENCRYPTION_KEY"),
-		AllowedOrigins:    strings.Split(mustGet("ALLOWED_ORIGINS"), ","),
 
-		RedisUrl:          mustGet("REDIS_URL"),
-		DatabaseUrl:       mustGet("DATABASE_URL"),
+		JWTSecret:      getSecretOrDefault("JWT_SECRET", "deploify-local-dev-jwt-secret-change-in-prod"),
+		EncryptionKey:  encKey,
+		AllowedOrigins: parseCSV(getOrDefault("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001,http://localhost:8080")),
 
-		ResendApiKey:      mustGet("RESEND_API_KEY"),
-		ResendSenderEmail: mustGet("RESEND_SENDER_EMAIL"),
+		RedisUrl:    getOrDefault("REDIS_URL", "redis://localhost:6379"),
+		DatabaseUrl: getSecretOrDefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/deploify?sslmode=disable"),
 
-		GithubClientID:      mustGet("CLIENT_ID_GITHUB"),
-		GithubClientSecret:  mustGet("CLIENT_SECRET_GITHUB"),
-		GithubOAuthRedirect: mustGet("OAUTH_REDIRECT_GITHUB"),
+		ResendApiKey:      getSecretOrDefault("RESEND_API_KEY", ""),
+		ResendSenderEmail: getOrDefault("RESEND_SENDER_EMAIL", "noreply@deploify.local"),
 
-		GitlabClientID:      mustGet("CLIENT_ID_GITLAB"),
-		GitlabClientSecret:  mustGet("CLIENT_SECRET_GITLAB"),
-		GitlabOAuthRedirect: mustGet("OAUTH_REDIRECT_GITLAB"),
+		GithubClientID:      getOrDefault("CLIENT_ID_GITHUB", ""),
+		GithubClientSecret:  getSecretOrDefault("CLIENT_SECRET_GITHUB", ""),
+		GithubOAuthRedirect: getOrDefault("OAUTH_REDIRECT_GITHUB", "http://localhost:8080/api/v1/oauth/github/callback"),
 
-		BitbucketClientID:      mustGet("CLIENT_ID_BITBUCKET"),
-		BitbucketClientSecret:  mustGet("CLIENT_SECRET_BITBUCKET"),
-		BitbucketOAuthRedirect: mustGet("OAUTH_REDIRECT_BITBUCKET"),
+		GitlabClientID:      getOrDefault("CLIENT_ID_GITLAB", ""),
+		GitlabClientSecret:  getSecretOrDefault("CLIENT_SECRET_GITLAB", ""),
+		GitlabOAuthRedirect: getOrDefault("OAUTH_REDIRECT_GITLAB", "http://localhost:8080/api/v1/oauth/gitlab/callback"),
 
-		CloudinaryCloudName:    mustGet("CLOUDINARY_CLOUD_NAME"),
-		CloudinaryAPIKey:       mustGet("CLOUDINARY_API_KEY"),
-		CloudinaryAPISecret:    mustGet("CLOUDINARY_API_SECRET"),
+		BitbucketClientID:      getOrDefault("CLIENT_ID_BITBUCKET", ""),
+		BitbucketClientSecret:  getSecretOrDefault("CLIENT_SECRET_BITBUCKET", ""),
+		BitbucketOAuthRedirect: getOrDefault("OAUTH_REDIRECT_BITBUCKET", "http://localhost:8080/api/v1/oauth/bitbucket/callback"),
 
-		PostgresMasterUrl: mustGet("POSTGRES_MASTER_URL"),
-		MysqlMasterUrl:    mustGet("MYSQL_MASTER_URL"),
-		MongoMasterUrl:    mustGet("MONGO_MASTER_URL"),
+		CloudinaryCloudName: getOrDefault("CLOUDINARY_CLOUD_NAME", ""),
+		CloudinaryAPIKey:    getSecretOrDefault("CLOUDINARY_API_KEY", ""),
+		CloudinaryAPISecret: getSecretOrDefault("CLOUDINARY_API_SECRET", ""),
+
+		PostgresMasterUrl: getSecretOrDefault("POSTGRES_MASTER_URL", ""),
+		MysqlMasterUrl:    getSecretOrDefault("MYSQL_MASTER_URL", ""),
+		MongoMasterUrl:    getSecretOrDefault("MONGO_MASTER_URL", ""),
 	}
 }
 
-func mustGet(key string) string {
+func parseCSV(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+func getSecretOrDefault(key string, fallback string) string {
 	val := os.Getenv(key)
 	if val == "" {
-		log.Fatalf("Required env %v is not set", key)
+		if fallback != "" {
+			log.Printf("Env var %s not set, using built-in default", key)
+		} else {
+			log.Printf("Optional env var %s not set; associated integration will be disabled", key)
+		}
+		return fallback
 	}
 	return val
 }
@@ -113,7 +134,11 @@ func mustGet(key string) string {
 func getOrDefault(key string, fallback string) string {
 	val := os.Getenv(key)
 	if val == "" {
-		log.Printf("Env var %s not set, using fallback value: %s", key, fallback)
+		if fallback != "" {
+			log.Printf("Env var %s not set, using fallback value: %s", key, fallback)
+		} else {
+			log.Printf("Optional env var %s not set, using empty value", key)
+		}
 		val = fallback
 	}
 	return val

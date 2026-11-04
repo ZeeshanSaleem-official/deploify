@@ -3,13 +3,18 @@ package mailer
 import (
 	"context"
 	"fmt"
+	"log"
+	"regexp"
 
 	"github.com/resend/resend-go/v2"
 )
 
+var actionLinkRegex = regexp.MustCompile(`https?://[^\s"'<>]+/(verify-email|reset-password)\?token=[^\s"'<>]+`)
+
 // ResendMailer implements the Mailer interface (DuckTyping) using the Resend API.
 type ResendMailer struct {
 	client *resend.Client
+	apiKey string
 
 	// We store the sender email here so handlers don't have to worry about it.
 	sender string
@@ -18,9 +23,13 @@ type ResendMailer struct {
 // NewResendMailer is the constructor function (Factory Pattern).
 // It initializes the Resend client exactly once.
 func NewResendMailer(apiKey string, senderEmail string) *ResendMailer {
-	client := resend.NewClient(apiKey)
+	var client *resend.Client
+	if apiKey != "" {
+		client = resend.NewClient(apiKey)
+	}
 	return &ResendMailer{
 		client: client,
+		apiKey: apiKey,
 		sender: senderEmail,
 	}
 }
@@ -29,6 +38,14 @@ func NewResendMailer(apiKey string, senderEmail string) *ResendMailer {
 // It wraps the blocking Resend SDK call in a Goroutine and a select statement
 // to ensure the network request respects the context timeout.
 func (r *ResendMailer) Send(ctx context.Context, payload EmailPayload) error {
+	if r.apiKey == "" || r.client == nil {
+		if link := actionLinkRegex.FindString(payload.Body); link != "" {
+			log.Printf("[mailer] RESEND_API_KEY not configured; skipping email delivery to %s (subject: %q, action_url: %s)", payload.To, payload.Subject, link)
+		} else {
+			log.Printf("[mailer] RESEND_API_KEY not configured; skipping email delivery to %s (subject: %q)", payload.To, payload.Subject)
+		}
+		return nil
+	}
 
 	// Create a buffered channel of size 1 to prevent Goroutine leaks
 	errChan := make(chan error, 1)

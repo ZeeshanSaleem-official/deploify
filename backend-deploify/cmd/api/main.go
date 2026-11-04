@@ -27,7 +27,10 @@ func main() {
 	m := mailer.NewResendMailer(envs.ResendApiKey, envs.ResendSenderEmail)
 
 	// asynq REDIS CONNECTION OPTIONS
-	opts, _ := asynq.ParseRedisURI(envs.RedisUrl)
+	opts, err := asynq.ParseRedisURI(envs.RedisUrl)
+	if err != nil {
+		log.Fatalf("Invalid REDIS_URL: %v", err)
+	}
 
 	// CONSUMER
 	c := worker.NewConsumer(opts, m)

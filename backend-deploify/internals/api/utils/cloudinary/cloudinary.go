@@ -49,6 +49,10 @@ type cloudinaryError struct {
 // It applies automatic quality/format optimizations and resizes to a 400x400 avatar crop.
 // The userID is used as the public_id so re-uploads overwrite the previous avatar.
 func UploadAvatar(ctx context.Context, cfg *config.CloudinaryConfig, file io.Reader, userID string) (*UploadResult, error) {
+	if cfg == nil || cfg.CloudName == "" || cfg.APIKey == "" || cfg.APISecret == "" {
+		return nil, fmt.Errorf("cloudinary is not configured")
+	}
+
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	publicID := fmt.Sprintf("deploify/avatars/%s", userID)
 

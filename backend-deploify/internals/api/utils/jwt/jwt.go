@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"github.com/ixismail/backend-deploify/internals/config/env"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -42,6 +43,7 @@ func GenerateRefreshToken(userID pgtype.UUID, envs *env.Config) (string, error) 
 	refreshClaims := jwt.MapClaims{
 		"sub": userID,
 		"exp": time.Now().Add(7 * 24 * time.Hour).Unix(),
+		"jti": uuid.NewString(),
 	}
 	
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshClaims)

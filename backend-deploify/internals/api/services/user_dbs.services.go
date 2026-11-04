@@ -58,6 +58,9 @@ func (s *UserDbService) ProvisionDatabase(ctx context.Context, userID uuid.UUID,
 
 	switch req.Engine {
 	case "postgres":
+		if s.Env.PostgresMasterUrl == "" {
+			return nil, apperr.NewBadRequest("PostgreSQL provisioning is not configured on this instance.")
+		}
 		conn, err := sql.Open("postgres", s.Env.PostgresMasterUrl)
 		if err != nil {
 			return nil, fmt.Errorf("failed to connect to master postgres: %w", err)
@@ -84,6 +87,9 @@ func (s *UserDbService) ProvisionDatabase(ctx context.Context, userID uuid.UUID,
 		connectionUrl = fmt.Sprintf("postgresql://%s:%s@%s/%s?sslmode=disable", uniqueDbName, req.Password, host, uniqueDbName)
 
 	case "mysql":
+		if s.Env.MysqlMasterUrl == "" {
+			return nil, apperr.NewBadRequest("MySQL provisioning is not configured on this instance.")
+		}
 		conn, err := sql.Open("mysql", s.Env.MysqlMasterUrl)
 		if err != nil {
 			return nil, fmt.Errorf("failed to connect to master mysql: %w", err)
@@ -119,6 +125,9 @@ func (s *UserDbService) ProvisionDatabase(ctx context.Context, userID uuid.UUID,
 		connectionUrl = fmt.Sprintf("mysql://%s:%s@%s/%s", uniqueDbName, req.Password, host, uniqueDbName)
 
 	case "mongodb":
+		if s.Env.MongoMasterUrl == "" {
+			return nil, apperr.NewBadRequest("MongoDB provisioning is not configured on this instance.")
+		}
 		clientOptions := options.Client().ApplyURI(s.Env.MongoMasterUrl)
 		client, err := mongo.Connect(ctx, clientOptions)
 		if err != nil {
@@ -146,10 +155,10 @@ func (s *UserDbService) ProvisionDatabase(ctx context.Context, userID uuid.UUID,
 		connectionUrl = fmt.Sprintf("mongodb://%s:%s@%s/%s", uniqueDbName, req.Password, host, uniqueDbName)
 
 	case "redis":
-		return nil, fmt.Errorf("redis dedicated container provisioning is not yet implemented")
+		return nil, apperr.NewBadRequest("Redis dedicated container provisioning is not yet implemented.")
 
 	default:
-		return nil, fmt.Errorf("unsupported engine")
+		return nil, apperr.NewBadRequest("Unsupported database engine.")
 	}
 
 	// Encrypt URL before saving
@@ -235,27 +244,30 @@ func (s *UserDbService) DeleteDatabase(ctx context.Context, userID uuid.UUID, db
 	// 3. Drop from Master Container
 	switch userDb.Engine {
 	case "postgres":
-		conn, err := sql.Open("postgres", s.Env.PostgresMasterUrl)
-		if err == nil {
-			defer conn.Close()
-			// Drop database (cannot drop if active connections, but this is best effort)
-			conn.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %s", internalDbName))
-			conn.ExecContext(ctx, fmt.Sprintf("DROP USER IF EXISTS %s", internalUsername))
+		if s.Env.PostgresMasterUrl != "" {
+			if conn, err := sql.Open("postgres", s.Env.PostgresMasterUrl); err == nil {
+				defer conn.Close()
+				// Drop database (cannot drop if active connections, but this is best effort)
+				conn.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %s", internalDbName))
+				conn.ExecContext(ctx, fmt.Sprintf("DROP USER IF EXISTS %s", internalUsername))
+			}
 		}
 	case "mysql":
-		conn, err := sql.Open("mysql", s.Env.MysqlMasterUrl)
-		if err == nil {
-			defer conn.Close()
-			conn.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %s", internalDbName))
-			conn.ExecContext(ctx, fmt.Sprintf("DROP USER IF EXISTS '%s'@'%%'", internalUsername))
+		if s.Env.MysqlMasterUrl != "" {
+			if conn, err := sql.Open("mysql", s.Env.MysqlMasterUrl); err == nil {
+				defer conn.Close()
+				conn.ExecContext(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %s", internalDbName))
+				conn.ExecContext(ctx, fmt.Sprintf("DROP USER IF EXISTS '%s'@'%%'", internalUsername))
+			}
 		}
 	case "mongodb":
-		clientOptions := options.Client().ApplyURI(s.Env.MongoMasterUrl)
-		client, err := mongo.Connect(ctx, clientOptions)
-		if err == nil {
-			defer client.Disconnect(ctx)
-			db := client.Database(internalDbName)
-			db.Drop(ctx)
+		if s.Env.MongoMasterUrl != "" {
+			clientOptions := options.Client().ApplyURI(s.Env.MongoMasterUrl)
+			if client, err := mongo.Connect(ctx, clientOptions); err == nil {
+				defer client.Disconnect(ctx)
+				db := client.Database(internalDbName)
+				db.Drop(ctx)
+			}
 		}
 	}
 
