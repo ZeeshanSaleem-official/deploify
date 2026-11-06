@@ -96,6 +96,13 @@ func (s *ProjectService) CreateProjectAndDeploy(ctx context.Context, userID stri
 		return nil, apperr.NewBadRequest("Invalid user ID.")
 	}
 
+	for _, svcReq := range req.Services {
+		if svcReq.Framework == "unknown" {
+			log.Printf("ERROR: Deployment rejected for service '%s' due to unknown framework.", svcReq.Name)
+			return nil, apperr.NewBadRequest("Deployment rejected: Unknown framework detected. Please provide a valid application preset.")
+		}
+	}
+
 	// Generate a unique slug for the project
 	slug := generateSlug(req.Name)
 
@@ -448,12 +455,26 @@ func (s *ProjectService) DeleteProject(ctx context.Context, userID string, proje
 		return apperr.NewForbidden("You do not have permission to delete this project.")
 	}
 
+	// Capture service IDs before cascading DB deletion so we can clean up containers afterward.
+	services, listErr := s.repo.ListServicesByProjectId(ctx, pgProjectID)
+	if listErr != nil {
+		log.Printf("WARN: Failed to list services before deleting project %s: %v", projectID, listErr)
+	}
+
 	// Delete the project from the DB
 	// Cascading deletes should handle services, deployments, and env vars if configured correctly in DB schema.
 	err = s.repo.DeleteProject(ctx, pgProjectID)
 	if err != nil {
 		log.Printf("ERROR: Failed to delete project %s: %v", projectID, err)
 		return apperr.NewInternal(err, "Failed to delete project.")
+	}
+
+	if s.engine != nil {
+		for _, svc := range services {
+			if rmErr := s.engine.RemoveServiceContainer(ctx, svc.ID.String()); rmErr != nil {
+				log.Printf("WARN: Failed to remove container for deleted service %s: %v", svc.ID.String(), rmErr)
+			}
+		}
 	}
 
 	return nil

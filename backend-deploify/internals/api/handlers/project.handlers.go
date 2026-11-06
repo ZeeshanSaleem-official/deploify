@@ -20,6 +20,7 @@ import (
 	"github.com/ixismail/backend-deploify/internals/api/utils/res"
 	"github.com/ixismail/backend-deploify/internals/api/utils/validator"
 	"github.com/ixismail/backend-deploify/internals/config"
+	"github.com/ixismail/backend-deploify/internals/deployer"
 )
 
 // ProjectHandler manages HTTP requests for projects and deployments.
@@ -411,7 +412,7 @@ func (h *ProjectHandler) HandleServiceLogsSSE(w http.ResponseWriter, r *http.Req
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 
-	containerName := fmt.Sprintf("deploify-svc-%s", serviceID)
+	containerName := deployer.ServiceContainerName(serviceID)
 	
 	// Create a channel for logs
 	logChan := make(chan string)

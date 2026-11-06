@@ -1087,8 +1087,8 @@ func (q *Queries) UpdateDeploymentStatus(ctx context.Context, arg UpdateDeployme
 const updateDomainVerification = `-- name: UpdateDomainVerification :exec
 UPDATE "projectDomains"
 SET
-    "verificationStatus" = $2,
-    "verifiedAt" = CASE WHEN $2 = 'verified' THEN NOW() ELSE "verifiedAt" END,
+    "verificationStatus" = $2::"domainVerificationStatus",
+    "verifiedAt" = CASE WHEN $2::"domainVerificationStatus" = 'verified'::"domainVerificationStatus" THEN NOW() ELSE "verifiedAt" END,
     "lastCheckedAt" = NOW(),
     "updatedAt" = NOW()
 WHERE "id" = $1

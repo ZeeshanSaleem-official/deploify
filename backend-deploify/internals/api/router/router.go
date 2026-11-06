@@ -44,7 +44,7 @@ func New(envs *env.Config, dbpool *pgxpool.Pool, producer *worker.Producer) *chi
 	userDbHandler := handlers.NewUserDbHandler(userDbService)
 
 	// Deployment Engine (shared, thread-safe)
-	engine := deployer.NewEngine(repo)
+	engine := deployer.NewEngineWithEnv(repo, envs.Environment)
 
 	projectService := services.NewProjectService(repo, engine, envs, oauthService)
 	projectHandler := handlers.NewProjectHandler(projectService)

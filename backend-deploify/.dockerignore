@@ -9,3 +9,6 @@ api.exe
 Dockerfile
 docker-compose*
 README.md
+tmp_bin
+synthetic_dataset
+benchmarks

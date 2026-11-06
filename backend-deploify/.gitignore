@@ -52,3 +52,5 @@ go.work.sum
 .DS_Store
 Thumbs.db
 tmp/
+tmp_bin
+synthetic_dataset/
