@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { FiActivity, FiCheckCircle, FiClock, FiXCircle, FiBox, FiArrowRight, FiGitBranch, FiExternalLink, FiArrowLeft } from "react-icons/fi";
+import { getServerBackendUrl } from "@/config/env";
 
 async function getDeployments() {
     const cookieStore = await cookies();
@@ -9,7 +10,7 @@ async function getDeployments() {
     if (!token) return { data: [] };
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/deployments`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/deployments`, {
             headers: {
                 "Content-Type": "application/json",
                 "Cookie": `session=${token}`
@@ -139,7 +140,7 @@ export default async function ServiceDeploymentsPage({ params }: { params: Promi
                                 </Link>
 
                                 <div className="flex items-center gap-4 pl-4 border-l border-white/10 ml-4">
-                                    {deployment.status === "finished" && deployment.deploymentUrl && (
+                                    {(deployment.status === "ready" || deployment.status === "finished") && deployment.deploymentUrl && (
                                         <a
                                             href={deployment.deploymentUrl.startsWith('http') ? deployment.deploymentUrl : `https://${deployment.deploymentUrl}`}
                                             target="_blank"

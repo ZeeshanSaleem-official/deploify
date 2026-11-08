@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { getServerBackendUrl } from "@/config/env";
 
 export async function updateProjectName(projectId: string, newName: string) {
    const cookieStore = await cookies();
@@ -10,7 +11,7 @@ export async function updateProjectName(projectId: string, newName: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/name`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/name`, {
          method: "PATCH",
          headers: {
             "Content-Type": "application/json",
@@ -39,7 +40,7 @@ export async function updateProjectSlug(projectId: string, newSlug: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/slug`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/slug`, {
          method: "PATCH",
          headers: {
             "Content-Type": "application/json",
@@ -68,7 +69,7 @@ export async function updateProjectDescription(projectId: string, newDescription
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/description`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/description`, {
          method: "PATCH",
          headers: {
             "Content-Type": "application/json",
@@ -97,7 +98,7 @@ export async function toggleProjectFavorite(projectId: string, isFavorite: boole
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/favorite`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/favorite`, {
          method: "PATCH",
          headers: {
             "Content-Type": "application/json",
@@ -127,7 +128,7 @@ export async function deleteProject(projectId: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}`, {
          method: "DELETE",
          headers: {
             "Content-Type": "application/json",
@@ -157,7 +158,7 @@ export async function getProjectEnvVars(projectId: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/envs`, {
          method: "GET",
          headers: {
             "Content-Type": "application/json",
@@ -184,7 +185,7 @@ export async function createProjectEnvVar(projectId: string, req: { key: string;
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/envs`, {
          method: "POST",
          headers: {
             "Content-Type": "application/json",
@@ -213,7 +214,7 @@ export async function deleteProjectEnvVar(projectId: string, envId: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectId}/envs/${envId}`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectId}/envs/${envId}`, {
          method: "DELETE",
          headers: {
             "Content-Type": "application/json",
@@ -242,7 +243,7 @@ export async function getServiceDomains(serviceId: string) {
     if (!token) return { error: "Unauthorized" };
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/services/${serviceId}/domains`, {
             headers: {
                 "Cookie": `session=${token}`
             },
@@ -266,7 +267,7 @@ export async function addServiceDomain(serviceId: string, payload: { domain: str
     if (!token) return { error: "Unauthorized" };
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/services/${serviceId}/domains`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -293,7 +294,7 @@ export async function verifyServiceDomain(serviceId: string, domainId: string) {
     if (!token) return { error: "Unauthorized" };
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains/${domainId}/verify`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/services/${serviceId}/domains/${domainId}/verify`, {
             method: "POST",
             headers: {
                 "Cookie": `session=${token}`
@@ -319,7 +320,7 @@ export async function deleteServiceDomain(serviceId: string, domainId: string) {
     if (!token) return { error: "Unauthorized" };
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/services/${serviceId}/domains/${domainId}`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/services/${serviceId}/domains/${domainId}`, {
             method: "DELETE",
             headers: {
                 "Cookie": `session=${token}`

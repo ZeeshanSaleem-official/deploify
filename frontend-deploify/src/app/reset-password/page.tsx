@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
                {/* ---- Legal footer ---- */}
                <footer className="mt-2 text-xs text-gray-400 text-center">
                   Need help? Contact our{" "}
-                  <Link href="/support" className="underline text-blue-500">
+                  <Link href="/contact" className="underline text-blue-500">
                      Support Team
                   </Link>
                   .

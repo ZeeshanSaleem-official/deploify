@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import * as jose from 'jose'
+import { getJwtSecret } from '@/config/env'
 
 // 1. Define the interface to perfectly match your Go SessionClaims JSON output
 export interface Session {
@@ -22,12 +23,7 @@ export async function auth(): Promise<Session | null> {
     }
 
     try {
-        // Read the exact same secret you used in your Go backend
-        const secretKey = process.env.JWT_SECRET
-
-        if (!secretKey) {
-            throw new Error("JWT_SECRET is not defined in .env")
-        }
+        const secretKey = getJwtSecret()
 
         const secret = new TextEncoder().encode(secretKey)
 

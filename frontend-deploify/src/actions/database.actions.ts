@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { getServerBackendUrl } from "@/config/env";
 
 export async function provisionDatabase(data: { engine: string, name: string, password: string }) {
    const cookieStore = await cookies();
@@ -10,7 +11,7 @@ export async function provisionDatabase(data: { engine: string, name: string, pa
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/user-databases`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/user-databases`, {
          method: "POST",
          headers: {
             "Content-Type": "application/json",
@@ -39,7 +40,7 @@ export async function getUserDatabases() {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/user-databases`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/user-databases`, {
          method: "GET",
          headers: {
             "Content-Type": "application/json",
@@ -66,7 +67,7 @@ export async function deleteUserDatabase(id: string) {
    if (!token) return { error: "Unauthorized" };
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/user-databases/${id}`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/user-databases/${id}`, {
          method: "DELETE",
          headers: {
             "Content-Type": "application/json",

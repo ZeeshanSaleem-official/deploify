@@ -218,7 +218,7 @@ export default function BillingPage() {
                                 </div>
 
                                 <p className="text-[13px] text-white/50 leading-relaxed pt-2 pb-2">
-                                    By providing your card information, you allow Vercel Inc. to charge your card for future payments in accordance with their terms.
+                                    By providing your card information, you allow Deploify to charge your card for future payments in accordance with their terms.
                                 </p>
 
                                 <div>

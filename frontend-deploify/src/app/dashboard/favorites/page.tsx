@@ -3,6 +3,7 @@ import ProjectCard from "@/components/ProjectCard";
 import Link from "next/link";
 import { FiStar } from "react-icons/fi";
 import { Project } from "@/types";
+import { getServerBackendUrl } from "@/config/env";
 
 async function getProjects() {
     const cookieStore = await cookies();
@@ -11,7 +12,7 @@ async function getProjects() {
     if (!token) return [];
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects`, {
             headers: {
                 "Content-Type": "application/json",
                 "Cookie": `session=${token}`

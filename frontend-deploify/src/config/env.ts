@@ -11,8 +11,18 @@ function requireEnv(value: string | undefined, key: string): string {
     return value;
 }
 
+const DEFAULT_DEV_JWT_SECRET = "deploify-local-dev-jwt-secret-change-in-prod";
+
+export function getServerBackendUrl(): string {
+    return process.env.INTERNAL_BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
+}
+
+export function getJwtSecret(): string {
+    return process.env.JWT_SECRET || DEFAULT_DEV_JWT_SECRET;
+}
+
 export const env = {
-    NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000",
+    NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080",
     NEXT_PUBLIC_GEMINI_API_KEY: requireEnv(process.env.NEXT_PUBLIC_GEMINI_API_KEY, "NEXT_PUBLIC_GEMINI_API_KEY"),
     resendApiKey: requireEnv(process.env.RESEND_API_KEY, "RESEND_API_KEY"),
     resendEmailDomain: requireEnv(process.env.RESEND_EMAIL_DOMAIN, "RESEND_EMAIL_DOMAIN"),

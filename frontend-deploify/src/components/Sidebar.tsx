@@ -32,9 +32,7 @@ const renderSettingsLabel = (sub: string) => (
 );
 
 const searchOnlyItems = [
-    { icon: <FiSettings size={17} />, label: "Settings > General", labelNode: renderSettingsLabel("General"), href: "/dashboard/settings/general" },
     { icon: <FiSettings size={17} />, label: "Settings > Billing", labelNode: renderSettingsLabel("Billing"), href: "/dashboard/settings/billing" },
-    { icon: <FiSettings size={17} />, label: "Settings > Build and Deployments", labelNode: renderSettingsLabel("Build and Deployments"), href: "/dashboard/settings/build-deployments" },
     { icon: <FiSettings size={17} />, label: "Settings > Invoices", labelNode: renderSettingsLabel("Invoices"), href: "/dashboard/settings/invoices" },
     { icon: <FiSettings size={17} />, label: "Settings > Activity", labelNode: renderSettingsLabel("Activity"), href: "/dashboard/settings/activity" },
     { icon: <FiSettings size={17} />, label: "Settings > Account", labelNode: renderSettingsLabel("Account"), href: "/dashboard/settings/account" },

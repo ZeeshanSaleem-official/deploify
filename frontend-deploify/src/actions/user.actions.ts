@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { Project, UserData } from "@/types";
+import { getServerBackendUrl } from "@/config/env";
 
 const fetchDashboardData = cache(async () => {
    const cookieStore = await cookies();
@@ -11,7 +12,7 @@ const fetchDashboardData = cache(async () => {
    if (!token) return null;
 
    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/users/me/dashboard`, {
+      const res = await fetch(`${getServerBackendUrl()}/api/v1/users/me/dashboard`, {
          headers: {
             "Content-Type": "application/json",
             "Cookie": `session=${token}`

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { FiArrowLeft, FiSettings } from "react-icons/fi";
 import ServiceDeploymentCard, { Service } from "@/components/ServiceDeploymentCard";
+import { getServerBackendUrl } from "@/config/env";
 
 async function getProjectWithServices(projectSlug: string) {
     const cookieStore = await cookies();
@@ -10,7 +11,7 @@ async function getProjectWithServices(projectSlug: string) {
     if (!token) return null;
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/projects/${projectSlug}`, {
+        const res = await fetch(`${getServerBackendUrl()}/api/v1/projects/${projectSlug}`, {
             headers: {
                 "Content-Type": "application/json",
                 "Cookie": `session=${token}`

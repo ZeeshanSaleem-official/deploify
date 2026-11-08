@@ -49,6 +49,7 @@ interface ServiceDeploymentCardProps {
 
 export default function ServiceDeploymentCard({ service, project }: ServiceDeploymentCardProps) {
    const domainUrl = service.latestDeployment?.deploymentUrl || (service.defaultSubdomain ? `${service.defaultSubdomain}.deploify.cloud` : "pending.deploify.cloud");
+   const visitHref = domainUrl.startsWith("http") ? domainUrl : `https://${domainUrl}`;
    const [isBuildLogsOpen, setIsBuildLogsOpen] = useState(false);
    const [isDeployLogsOpen, setIsDeployLogsOpen] = useState(false);
 
@@ -67,7 +68,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                </Link>
                <div className="flex items-center">
                   <Link
-                     href={`${domainUrl}`}
+                     href={visitHref}
                      target="_blank"
                      className="px-4 py-1.5 bg-white hover:bg-gray-200 text-black text-[13px] font-medium rounded-lg transition-colors"
                   >
@@ -91,7 +92,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                <div className="flex items-start justify-between">
                   <div className="flex flex-col gap-1.5">
                      <span className="text-white/60">Deployment</span>
-                     <Link href={`${domainUrl}`} target="_blank" className="text-white hover:underline font-medium">
+                     <Link href={visitHref} target="_blank" className="text-white hover:underline font-medium">
                         {domainUrl}
                      </Link>
                   </div>
@@ -102,7 +103,7 @@ export default function ServiceDeploymentCard({ service, project }: ServiceDeplo
                   <span className="text-white/60 flex items-center gap-1.5">
                      Domains <FiPlus className="text-white hover:text-blue-400 cursor-pointer" />
                   </span>
-                  <Link href={`${domainUrl}`} target="_blank" className="text-white hover:underline font-medium flex items-center gap-1.5">
+                  <Link href={visitHref} target="_blank" className="text-white hover:underline font-medium flex items-center gap-1.5">
                      {domainUrl} <FiExternalLink className="text-[13px] text-white/50" />
                   </Link>
                </div>

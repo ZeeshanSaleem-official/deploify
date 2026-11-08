@@ -6,8 +6,6 @@ import { contactSchema, IContact } from "@/zod/contact.zod";
 import { getContactAutoReplyEmail } from "@/lib/email_templates";
 import { cookies } from "next/headers";
 
-const resend = new Resend(env.resendApiKey);
-
 const MAX_EMAILS_PER_DAY = 3;
 
 export async function sendContactEmail(formData: IContact) {
@@ -34,6 +32,15 @@ export async function sendContactEmail(formData: IContact) {
             message: errorMessage
         };
     }
+
+    if (!env.resendApiKey) {
+        return {
+            success: false,
+            message: "Contact email service is not configured on this instance."
+        };
+    }
+
+    const resend = new Resend(env.resendApiKey);
     const { name, email, topic, message } = parsed.data;
     try {
         const safeName = name.replace(/[^a-zA-Z0-9\s-]/g, '').trim();

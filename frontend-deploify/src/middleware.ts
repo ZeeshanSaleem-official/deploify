@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import * as jose from "jose"
+import { getJwtSecret, getServerBackendUrl } from "@/config/env"
 
 // Define your route types
 const protectedRoutes = ["/dashboard", "/new-project"]
@@ -32,8 +33,7 @@ export async function middleware(request: NextRequest) {
 
    try {
       // 4. Token validation logic (Same as before)
-      const jwtSecret = process.env.JWT_SECRET;
-      if (!jwtSecret) throw new Error("JWT_SECRET is not defined");
+      const jwtSecret = getJwtSecret();
 
       const secret = new TextEncoder().encode(jwtSecret);
       const { payload } = await jose.jwtVerify(cookie, secret)
@@ -42,7 +42,7 @@ export async function middleware(request: NextRequest) {
 
       if ((payload.accessTokenExp as number) < now) {
          // Refresh logic
-         const refreshResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/auth/refresh`, {
+         const refreshResponse = await fetch(`${getServerBackendUrl()}/api/v1/auth/refresh`, {
             method: "GET",
             headers: {
                "Content-Type": "application/json",
