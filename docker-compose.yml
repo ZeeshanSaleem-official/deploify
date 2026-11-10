@@ -1,0 +1,143 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: deploify
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend-deploify/internals/database/migrations/0001_Initial_schema.up.sql:/docker-entrypoint-initdb.d/0001_Initial_schema.sql:ro
+      - ./backend-deploify/internals/database/migrations/0002_Projects_deployments_schema.up.sql:/docker-entrypoint-initdb.d/0002_Projects_deployments_schema.sql:ro
+      - ./backend-deploify/internals/database/migrations/0003_add_project_favorites.up.sql:/docker-entrypoint-initdb.d/0003_add_project_favorites.sql:ro
+      - ./backend-deploify/internals/database/migrations/0004_User_Databases_schema.up.sql:/docker-entrypoint-initdb.d/0004_User_Databases_schema.sql:ro
+      - ./backend-deploify/internals/database/migrations/0005_feedbacks_schema.up.sql:/docker-entrypoint-initdb.d/0005_feedbacks_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d deploify"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - deploify-internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - deploify-internal
+
+  traefik:
+    image: traefik:v2.11
+    restart: unless-stopped
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=webproxy"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8081:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - webproxy
+      - deploify-internal
+
+  backend:
+    build: ./backend-deploify
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      PORT: "8080"
+      ENVIRONMENT: "${ENVIRONMENT:-dev}"
+      FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-http://localhost:3000}"
+      COOKIE_DOMAIN: "${COOKIE_DOMAIN:-}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:8080}"
+      DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/deploify?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "${JWT_SECRET:-deploify-local-dev-jwt-secret-change-in-prod}"
+      ENCRYPTION_KEY: "${ENCRYPTION_KEY:-deploify-dev-encryption-key-32ch}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      RESEND_SENDER_EMAIL: "${RESEND_SENDER_EMAIL:-noreply@deploify.local}"
+      CLIENT_ID_GITHUB: "${CLIENT_ID_GITHUB:-}"
+      CLIENT_SECRET_GITHUB: "${CLIENT_SECRET_GITHUB:-}"
+      OAUTH_REDIRECT_GITHUB: "${OAUTH_REDIRECT_GITHUB:-http://localhost:8080/api/v1/oauth/github/callback}"
+      CLIENT_ID_GITLAB: "${CLIENT_ID_GITLAB:-}"
+      CLIENT_SECRET_GITLAB: "${CLIENT_SECRET_GITLAB:-}"
+      OAUTH_REDIRECT_GITLAB: "${OAUTH_REDIRECT_GITLAB:-http://localhost:8080/api/v1/oauth/gitlab/callback}"
+      CLIENT_ID_BITBUCKET: "${CLIENT_ID_BITBUCKET:-}"
+      CLIENT_SECRET_BITBUCKET: "${CLIENT_SECRET_BITBUCKET:-}"
+      OAUTH_REDIRECT_BITBUCKET: "${OAUTH_REDIRECT_BITBUCKET:-http://localhost:8080/api/v1/oauth/bitbucket/callback}"
+      CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-}"
+      CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-}"
+      CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-}"
+      POSTGRES_MASTER_URL: "${POSTGRES_MASTER_URL:-}"
+      MYSQL_MASTER_URL: "${MYSQL_MASTER_URL:-}"
+      MONGO_MASTER_URL: "${MONGO_MASTER_URL:-}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - deploify-internal
+      - webproxy
+
+  frontend:
+    build:
+      context: ./frontend-deploify
+      args:
+        NEXT_PUBLIC_BACKEND_URL: "${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8080}"
+        NEXT_PUBLIC_GEMINI_API_KEY: "${NEXT_PUBLIC_GEMINI_API_KEY:-}"
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      NEXT_PUBLIC_BACKEND_URL: "${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8080}"
+      INTERNAL_BACKEND_URL: "http://backend:8080"
+      JWT_SECRET: "${JWT_SECRET:-deploify-local-dev-jwt-secret-change-in-prod}"
+      NEXT_PUBLIC_GEMINI_API_KEY: "${NEXT_PUBLIC_GEMINI_API_KEY:-}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      RESEND_EMAIL_DOMAIN: "${RESEND_EMAIL_DOMAIN:-deploify.local}"
+      OUR_SUPPORT_EMAIL: "${OUR_SUPPORT_EMAIL:-support@deploify.local}"
+    networks:
+      - deploify-internal
+
+networks:
+  deploify-internal:
+    driver: bridge
+  webproxy:
+    name: webproxy
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+
