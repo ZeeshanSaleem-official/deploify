@@ -1,0 +1,6 @@
+*.exe
+20_Repos_Test/
+docker_test_app/
+.bench_tmp-*/
+
+
