@@ -1,0 +1,10 @@
+Trial,Architecture,Succeeded,Total,Mean (s),SD (s),Median (s),P95 (s),P99 (s)
+1,Event-Driven Traefik (Deploify),100,100,27.5972,8.3318,29.6895,35.8324,36.1211
+1,Centralized Nginx (200ms Debounced),100,100,25.9182,6.5568,27.6250,32.8447,33.6276
+1,Centralized Nginx (Unbatched),66,100,33.2139,10.5587,37.0993,44.1293,44.8598
+2,Event-Driven Traefik (Deploify),100,100,24.5142,7.5308,25.3342,32.7353,33.1889
+2,Centralized Nginx (200ms Debounced),100,100,20.6635,7.8806,22.8925,29.7176,30.2216
+2,Centralized Nginx (Unbatched),80,100,27.7894,11.6948,30.5071,42.6804,44.8185
+3,Event-Driven Traefik (Deploify),100,100,18.3189,6.4192,19.6091,26.2876,26.7511
+3,Centralized Nginx (200ms Debounced),100,100,22.8384,7.9767,23.4058,32.5398,33.3428
+3,Centralized Nginx (Unbatched),88,100,27.7734,11.6254,29.8646,43.3904,44.7569

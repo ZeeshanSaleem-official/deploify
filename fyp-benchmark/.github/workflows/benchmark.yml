@@ -18,12 +18,17 @@ jobs:
       - name: Setup Go Environment
         uses: actions/setup-go@v5
         with:
-          go-version: '1.21'
+          go-version: '1.22'
+
+      - name: Verify Unit Tests & Vet
+        run: |
+          go vet ./...
+          go test -v ./...
 
       - name: Verify Docker is Available
         run: |
           docker version
           docker info | head -20
 
-      - name: Run FYP Table 5 Benchmark
-        run: go run verify_table5.go
+      - name: Run Routing Activation Latency Benchmark
+        run: go run . -n 100 -trials 1
