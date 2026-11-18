@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "Deploify: An Open-Source Self-Hosted Platform for Automated Polyglot Application Deployment and Dynamic Reverse Proxying"
+message: "If you use Deploify in academic research, please cite this software using the metadata below."
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/ZeeshanSaleem-official/deploify"
+# doi: "10.5281/zenodo.XXXXXXX" # Uncomment with the minted Zenodo DOI after publishing release v1.0.0
+keywords:
+  - Platform-as-a-Service
+  - Docker
+  - Traefik
+  - Git sparse checkout
+  - Multi-stage Dockerfile synthesis
+  - Self-hosted cloud deployment
+authors:
+  - family-names: Saleem
+    given-names: Zeeshan
+    email: muhammadzeeshan00q@gmail.com
+    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+  - family-names: Ismail
+    given-names: Muhammad
+    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+  - family-names: Anwar
+    given-names: Mubbashra
+    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+
