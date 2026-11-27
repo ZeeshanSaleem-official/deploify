@@ -5,7 +5,7 @@ type: software
 version: "1.0.0"
 license: MIT
 repository-code: "https://github.com/ZeeshanSaleem-official/deploify"
-# doi: "10.5281/zenodo.XXXXXXX" # Uncomment with the minted Zenodo DOI after publishing release v1.0.0
+doi: "10.5281/zenodo.24587941"
 keywords:
   - Platform-as-a-Service
   - Docker
