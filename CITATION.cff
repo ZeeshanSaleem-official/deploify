@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Deploify: An Open-Source Self-Hosted Platform for Automated Polyglot Application Deployment and Dynamic Reverse Proxying"
+title: "Deploify: A self-hosted platform for automated polyglot application deployment and dynamic reverse proxying"
 message: "If you use Deploify in academic research, please cite this software using the metadata below."
 type: software
 version: "1.0.0"
@@ -10,18 +10,19 @@ keywords:
   - Platform-as-a-Service
   - Docker
   - Traefik
-  - Git sparse checkout
-  - Multi-stage Dockerfile synthesis
-  - Self-hosted cloud deployment
+  - Git partial clone
+  - Dockerfile synthesis
+  - Monorepo detection
+  - Automatic TLS
 authors:
   - family-names: Saleem
     given-names: Zeeshan
-    email: muhammadzeeshan00q@gmail.com
-    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+    email: hello@zeeshansaleem.com
+    affiliation: "Faculty of Information Technology (FOIT), Department of Software Engineering, University of Central Punjab, Lahore, Pakistan"
   - family-names: Ismail
     given-names: Muhammad
-    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+    affiliation: "Faculty of Information Technology (FOIT), Department of Software Engineering, University of Central Punjab, Lahore, Pakistan"
   - family-names: Anwar
     given-names: Mubbashra
-    affiliation: "Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan"
+    affiliation: "Faculty of Information Technology (FOIT), Department of Software Engineering, University of Central Punjab, Lahore, Pakistan"
 

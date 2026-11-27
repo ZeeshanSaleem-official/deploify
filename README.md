@@ -186,6 +186,6 @@ go run ./benchmarks/verify_real_repos
 
 ## 7. Authors, Citation & License
 
-* **Authors:** Zeeshan Saleem (`muhammadzeeshan00q@gmail.com`), Muhammad Ismail, Mubbashra Anwar — Department of Software Engineering, Faculty of Information Technology (FOIT), University of Central Punjab, Lahore, Pakistan.
+* **Authors:** Zeeshan Saleem (`hello@zeeshansaleem.com`), Muhammad Ismail, Mubbashra Anwar — Faculty of Information Technology (FOIT), Department of Software Engineering, University of Central Punjab, Lahore, Pakistan.
 * **Citation:** See [`CITATION.cff`](./CITATION.cff).
 * **License:** Released under the [MIT License](./LICENSE).
